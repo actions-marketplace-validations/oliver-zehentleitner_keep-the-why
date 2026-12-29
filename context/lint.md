@@ -4,6 +4,7 @@ Design decisions internal to the structural linter. Where it lives and how it's 
 
 ## Checks are gated by the target project's `context-schema`
 
+**Id:** 10042ba6-5d09-461d-b43a-b8dc7e910b86
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -18,6 +19,7 @@ The linter reads `context-schema` from the target's `.keep-the-why` (or the pre-
 
 ## Severity model: errors block, "next-touched" material warns; index sorting is an error
 
+**Id:** 6e04b25a-893b-4264-aafe-3e6d0fa4a50a
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -30,6 +32,7 @@ Invalid values, missing mandatory fields, broken config, index breakage, and hid
 
 ## A level-2 heading without schema fields is a warning, not an error
 
+**Id:** a24659df-a6b9-4069-a3ed-22e01ee55235
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -44,11 +47,13 @@ An `##` heading in a topic file with no recognized field lines gets `W102`, not 
 
 ## `Verification` accepts any separator between value and explanation
 
+**Id:** 180c17bb-183f-411d-879c-41519bc5a22a
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
 **Source:** first real-world run against this repository's `context/`, 2026-09-01
 **Revisit when:** the entry format ever standardizes a separator
+**See:** compatibility.md#composition-with-other-skills-needed-an-explicit-re-check-instruction-found-via-real-testing — 82ec40b7-628d-4aa1-a740-5db7fed8505d — as of 2026-09-28
 
 `**Verification:** contradicted. Retested …` is valid — the value word is what's constrained, and anything after it (period, colon, dash, plain sentence) counts as the explanation `contradicted` requires. `Type: undefined — <reason>` keeps its documented dash form, since that one *is* specified.
 
@@ -56,11 +61,13 @@ An `##` heading in a topic file with no recognized field lines gets `W102`, not 
 
 ## Configured paths are confined to the repository, and an escape is an error rather than a silent fallback
 
+**Id:** e54fcc5c-a90b-49ba-a33a-548ece147659
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
 **Source:** external review of 0.11.0, 2026-09-04; reproduced before the fix (`context: ../outside` listed and read the files there)
-**Revisit when:** the linter grows a mode that deliberately reads outside the project (it has no reason to today)
+**Verification:** corroborated — re-checked 2026-09-27 when family locations arrived (`project-families.md`): the linter now resolves a path-form `parent` or child location against the Git toplevel, found by `.git` existence checks above the linted root, and reads that member's `.keep-the-why` as data for the back-reference check — never anything outside the repository, and `context`/`pinned-path` keep the project-root boundary unchanged
+**Revisit when:** the linter is asked to resolve anything outside the Git toplevel of the directory it was given, or `context`/`pinned-path` are ever allowed past the project root
 
 `context` and `pinned-path` from `.keep-the-why` are resolved with symlinks followed and must land inside the project root; absolute paths are rejected without resolving. A symlinked file inside the context directory that resolves outside the tree is skipped. Every case is `E009`, an error — the linter does not fall back to `context/` and continue.
 
@@ -71,13 +78,16 @@ An `##` heading in a topic file with no recognized field lines gets `W102`, not 
 
 ## `id` is validated as a file-name alphabet, not as a `<left>---<right>` shape
 
+**Id:** bc7c91ba-db55-4af1-98ad-8ba30ce297fc
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
 **Source:** external review of 0.12.0, 2026-09-07 (finding: `id: ../.claude/CLAUDE` passed the old non-empty/no-spaces rule); maintainer call on the grammar the same day
-**Revisit when:** the personal file is ever keyed by something other than `<id>.md` under one fixed directory, or a second documented id form appears
+**Verification:** corroborated — re-checked 2026-09-27 when the third id form arrived (`<owner>---<repo>---<sub-path>` for an isolated-context mono repo, `project-families.md`): the slug is built from the same normalization as the repo name, fits the alphabet, and the rule needed no change
+**Revisit when:** the personal file is ever keyed by something other than `<id>.md` under one fixed directory
+**See:** project-families.md#canonical-is-a-stored-locator-beside-id-and-a-sub-projects-place-is-a-root-field-not-part-of-the-url — 4d77c151-4e83-4a9b-9c2a-68a04a0348f5 — as of 2026-09-28
 
-`E010` accepts an `id` of letters, digits, `.`, `_` and `-` only, and rejects a value that is all dots. Nothing about the shape inside that alphabet is enforced — the two documented forms (`<owner>---<repo>`, `<uuid>---<folder>`) both fit, and so does a hand-chosen `my-service`.
+`E010` accepts an `id` of letters, digits, `.`, `_` and `-` only, and rejects a value that is all dots. Nothing about the shape inside that alphabet is enforced — the three documented forms (`<owner>---<repo>`, `<owner>---<repo>---<sub-path>`, `<uuid>---<folder>`) all fit, and so does a hand-chosen `my-service`.
 
 **Reason:** the property that matters is that `~/.keep-the-why/<id>.md` names a file *in* that directory. The alphabet guarantees it on every platform (no separator, no `..` segment, no control character) and is exactly what the two generation rules in `references/setup.md` produce once the folder name is slugified like the repo name. The old rule was written for readability (no spaces), not for the boundary, which is how a traversal passed it.
 
@@ -85,6 +95,7 @@ An `##` heading in a topic file with no recognized field lines gets `W102`, not 
 
 ## The home files are checked only behind `--setup`, never by default
 
+**Id:** c2162bae-c634-49e6-8b39-0b3eb05a0c1f
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed

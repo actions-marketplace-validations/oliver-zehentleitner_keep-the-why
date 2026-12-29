@@ -30,6 +30,44 @@ Keep the Why creates `.keep-the-why` and `context/`. Everything else is what a p
 
 Adjust freely. A one-file script doesn't need a `docs/` folder or a changelog, and the layout of `docs/` and `tests/` is the project's own. `context/` stays flat — no subdirectories — even for a large project; if topic files alone stop scaling, namespace filenames instead (e.g. `auth-tokens.md` and `auth-oauth.md`, or `tokens-auth.md` and `oauth-auth.md` — prefix or suffix, whichever groups and sorts more usefully for that project) rather than nesting `context/auth/`. The shape should track the project's actual complexity, not a template.
 
+## Layouts: one repository or several
+
+`.keep-the-why` marks a project, and the project is the tree under the nearest one walking up from the working directory (`specification.md` §1). That admits four layouts, named so a reader finds their own:
+
+**Shared context mono repo** — one instance at the root, valid for the whole tree. Sub-folders are not projects of their own.
+
+```text
+project1/
+    .keep-the-why
+    sub-project2/
+    sub-project3/
+```
+
+**Isolated context mono repo** — several instances in one repository, each with its own `context/`, its own `id` (the sub-path appended as a slug, `setup.md`), its own `root` field and its own personal settings. The nearest instance wins; a sub-project does not see the root's `context/`.
+
+```text
+project1/
+    .keep-the-why
+    sub-project2/
+        .keep-the-why
+    sub-project3/
+        .keep-the-why
+```
+
+**Multi repo** — several repositories, one instance each. The same as several single repos as far as this skill is concerned.
+
+```text
+project1/
+    .keep-the-why
+
+project2/
+    .keep-the-why
+```
+
+**Single repo** — one repository, one instance: today's common case, and the one the default layout above shows.
+
+A repository nested inside another (a submodule, a subtree, a clone inside a clone) is not a fifth layout: the nearest `.keep-the-why` wins regardless of where the Git boundary lies, and a nested repository with its own remote gets its own ordinary `id`.
+
 ## Which file does this belong in?
 
 A project accumulates several files that all explain *something*: README, `docs/`, `CHANGELOG.md`, `CONTRIBUTING.md`, the tests, the build manifest, `AGENTS.md`, the Git history, and `context/` (Keep the Why owns only the last one, but routing decisions still need to account for all of them). Content ending up in the wrong one — or copied into more than one — is exactly the kind of redundancy this skill should prevent, not add to.
@@ -76,3 +114,4 @@ When a project already has documentation that doesn't match this shape:
 1. Don't restructure everything at once. Start by adding a `context/` layer next to whatever `docs/` already exists — unless the project already keeps decision records somewhere (item 3): then that folder *is* the location, named as such in the wizard, and no parallel `context/` is created beside it.
 2. Migrate content only when touching it anyway, not as a dedicated big-bang pass.
 3. If the existing structure is already good (clear, current, distinguishes how from why in some other way), don't replace it just to match this template. Adapt this methodology to it instead — new entries this skill writes there follow its own field set; existing records keep their own format until touched for another reason (item 2) and don't get retro-tagged with `Type`/`Status`/`Evidence` as a setup step.
+4. **A decision-record folder can also be carried into `context/` on request** — a third way beside declaring that folder as the location (item 1) and leaving it in place with `context/` only for what comes new. The sentence is *"Carry the decisions from our ADRs into `context/` — leave the ADR files untouched."*: one entry per record that still matters, in this skill's field set, its `Source` naming the record's file so the origin stays traceable (a `See` line needs an Id, which a record does not carry), Status as the record states it (an accepted record `active`, a superseded one `superseded` with its successor), Evidence `confirmed` where the record is an accepted decision and `inferred` where it is a proposal or a draft; a record that is obsolete and names no successor becomes `superseded` with `none — <why>`. The originals are not moved, deleted, rewritten or retro-tagged — the ADR folder stays what it was, and the two now coexist by citation. Ask before the pass which records still matter when that is not obvious from their status, and never invent a reason a record does not give (Core rule 1).

@@ -2,9 +2,11 @@
 
 ## "Composition with other skills" needed an explicit re-check instruction, found via real testing
 
+**Id:** 82ec40b7-628d-4aa1-a740-5db7fed8505d
 **Type:** incident
 **Status:** superseded
 **Evidence:** confirmed
+**Superseded by:** af4017a7-6894-423e-8a01-cf5f0091c3bc
 
 Added a second paragraph to "Composition with other skills": checking whether Keep the Why applies isn't a one-time, start-of-turn decision — re-check specifically at the natural end of another skill's workflow step (a design settled, a root cause confirmed, an alternative rejected), since that's exactly when capture-worthy content has just been produced.
 
@@ -24,9 +26,12 @@ Added a second paragraph to "Composition with other skills": checking whether Ke
 
 > Superseded 2026-08-01: the project init wizard now actively asks about this and has the current agent set up whatever its own platform supports — see "The wizard now asks about activation reliability" below. The reasoning below for *why the project doesn't hardcode one tool's mechanism* still holds; what changed is that the wizard now prompts and delegates to the current agent's own platform knowledge, instead of staying entirely passive on the topic.
 
+**Id:** af4017a7-6894-423e-8a01-cf5f0091c3bc
 **Type:** decision
 **Status:** superseded
 **Evidence:** confirmed
+**Superseded by:** 13eb348c-1987-4060-9500-c85b27c16744
+**See:** positioning.md#no-name-by-name-comparison-against-competing-tools-only-named-standards — 6f5393b2-4bf6-419e-a52e-089ad7ebd33a — as of 2026-09-28
 
 Keep the Why doesn't build, recommend, or document a specific mechanism (e.g. a Claude Code `SessionStart` hook) to make its own Skill activate more reliably at session start. Whether and how to strengthen activation is left entirely to each agent tool's own capabilities and the developer's own setup.
 
@@ -38,6 +43,7 @@ Keep the Why doesn't build, recommend, or document a specific mechanism (e.g. a 
 
 ## The wizard now asks about activation reliability, and delegates setup to the current agent's own platform
 
+**Id:** 13eb348c-1987-4060-9500-c85b27c16744
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -57,6 +63,7 @@ The project init wizard (`references/setup.md`) now asks, as its last question, 
 
 ## Three start paths, all gated on `.keep-the-why`
 
+**Id:** bde1feca-da7e-4548-83bb-cbcf673ee38f
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -74,6 +81,7 @@ The project init wizard (`references/setup.md`) now asks, as its last question, 
 
 ## Project setup only ever runs from an explicit request, never from an organic activation
 
+**Id:** 8e1712e2-6ce4-46db-9e5f-472b29b84fb4
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -87,10 +95,13 @@ An organic activation — the skill's own broad description happening to match a
 
 **Rejected alternative:** keep proposing setup on organic activation, but only once per project, remembering the decline (the design this replaces). Rejected — this still means the very first organic activation in a never-opted-in project interrupts with a setup question nobody asked for; remembering not to ask again is a mitigation, not a fix for the actual complaint.
 
+**Consequence (2026-10-12):** the one case that checks this on a never-opted-in project is decided by the `description` alone — nothing loads the skill there, the agent knows it only from the host's skill listing. With the restraint as a parenthesis in the description's first clause, "(never offered or named otherwise)", the case passed 11 of 18 runs over six series and 3 of 5 on the day, every failure the same: the answer came from the code and the closing line offered to record the reason with the skill. With the restraint as the description's last sentence, naming that pattern — *Anywhere else - no `.keep-the-why`, no such request - this skill is neither used nor offered nor named, not even in a closing offer to record something* — 5 of 5, the name in no transcript; the cases that must still load the skill (first-time setup, a retracted setup request, the help question, the complaint) 8 of 8. The sentence is the second one appended to the description for a measured reason (the first: "The skill description names complaints…" below); `asm eval` scores both wordings the same.
+
 **Consequence (superseded 2026-09-04, see the next entry):** at the time, `init: declined` was kept with a narrower job — preventing a later explicit request-then-retraction from re-running the wizard from scratch. That job turned out to be empty (the same section said a fresh explicit request should ask again regardless), and the flag was retired. The related finding about an agent substituting Claude Code's auto-memory for the flag (issue #198) resolves the same way: there is nothing of the skill's own to record at that moment.
 
 ## `init: declined` retired: a called-off setup request writes nothing
 
+**Id:** 3f7f5380-0161-4ea0-a011-e299f243c7ab
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -108,6 +119,7 @@ When an explicit setup request is declined at the first question or retracted in
 
 ## The skill description names complaints, feedback and settings about the skill itself
 
+**Id:** 2d349f6e-2da5-49dc-83ba-bbd4085b1517
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -120,5 +132,5 @@ When an explicit setup request is declined at the first question or retracted in
 
 **Rejected alternative:** sharpening the session hook's text ("whatever the first request is about — a complaint about this skill included"). Rejected because the hook text is committed in every project that uses path 2 and copied in the eval fixture; a change there is a rollout, and it would fix only harnesses that have the hook, while the description reaches every harness that reads it.
 
-**Consequence (2026-09-23):** the description is 316 characters, over the 250 the asm evaluator targets, and the "Not for what changed … only why" clause is no longer last — the feedback sentence is, and it is what a tail-truncating listing cuts. Both were the reasons for the 250-character ceiling in `release-and-distribution.md`; that entry is superseded by this one, with the trade-off stated there. Measured before any future change to the sentence: the frustration case, 5 of 5, is the number to keep.
+**Consequence (2026-09-23):** the description is 316 characters, over the 250 the asm evaluator targets, and the "Not for what changed … only why" clause is no longer last — the feedback sentence is, and it is what a tail-truncating listing cuts (since 2026-10-12 the last sentence is the restraint on never-opted-in projects, 576 characters in all; "Project setup only ever runs from an explicit request" above has the measurement). Both were the reasons for the 250-character ceiling in `release-and-distribution.md`; that entry is superseded by this one, with the trade-off stated there. Measured before any future change to the sentence: the frustration case, 5 of 5, is the number to keep.
 

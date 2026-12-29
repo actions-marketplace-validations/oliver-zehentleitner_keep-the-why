@@ -2,6 +2,7 @@
 
 ## Setup/init state is tracked opportunistically, not via a real background schedule
 
+**Id:** 32d73065-9166-43a4-9387-08716fe8c0e3
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -16,9 +17,11 @@ The skill's periodic checks (update availability, `context/` staleness) run as a
 
 > Superseded 2026-08-31: the "not a separate file" conclusion no longer holds — see "Config moves to dedicated `.keep-the-why` files, not entry-point blocks" below. The delimited-block syntax itself (HTML comments, easy to locate and parse) wasn't the part that was wrong — it's exactly what the dedicated files below still use.
 
+**Id:** f8a7310f-15a2-4025-b65a-db8ce6824b62
 **Type:** decision
 **Status:** superseded
 **Evidence:** confirmed
+**Superseded by:** b52bd04b-a28c-481c-93e9-ffe261a961b5
 
 Setup state is written into `<!-- keep-the-why:config -->` / `<!-- keep-the-why:local -->` blocks inside files the project already has a reason to read (`AGENTS.md` and `AGENTS.local.md`), not a dedicated state file.
 
@@ -28,6 +31,7 @@ Setup state is written into `<!-- keep-the-why:config -->` / `<!-- keep-the-why:
 
 ## Config moves to dedicated `.keep-the-why` files, not entry-point blocks
 
+**Id:** b52bd04b-a28c-481c-93e9-ffe261a961b5
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -43,6 +47,7 @@ Project config moves from a block embedded in `AGENTS.md` (or whatever entry-poi
 
 ## Project identity is stored explicitly, not re-derived each session
 
+**Id:** 691f82ba-a054-4a98-83f2-fa0e1fbdb9ff
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -58,6 +63,7 @@ Project config moves from a block embedded in `AGENTS.md` (or whatever entry-poi
 
 ## `personal-defaults` and a machine-wide ask-vs-accept policy
 
+**Id:** 2192560d-ea8c-4371-9cdc-b039c4f0a194
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -73,6 +79,7 @@ A project can optionally offer a `personal-defaults` block in `.keep-the-why`, s
 
 ## Pinned versions defer by reading the vendored copy directly, not via a second skill name
 
+**Id:** 3e64ccae-7344-43fd-a9f2-6a04f39c7496
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -90,6 +97,7 @@ A project can pin `.keep-the-why` to an exact vendored copy (`pinned-version` + 
 
 ## `context/` gets `AGENTS.md`/`CLAUDE.md` guard files against hand-written schema edits
 
+**Id:** f1af8821-62d2-49bf-b9d6-46529c8cb802
 **Type:** incident
 **Type:** decision
 **Status:** active
@@ -106,6 +114,7 @@ Reported externally: a session with the project's Keep the Why setup already com
 
 ## Setup state splits across a project block and a personal block
 
+**Id:** da8515ff-f037-4422-bcf2-7e62b670bd06
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -119,6 +128,7 @@ Where `context/` lives, whether the project has been initialized, and how much c
 
 ## Update-check failures get surfaced once, not swallowed indefinitely
 
+**Id:** 7835e12a-3354-4e8e-9b68-f41a504e9c1b
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -131,6 +141,7 @@ If the update check can't run (no web access this session), the first failure is
 
 ## `context-schema` always tracks the released version, even when nothing migrated
 
+**Id:** ce43fcc8-5a80-439f-9a0e-1271052fb29c
 **Type:** incident
 **Status:** active
 **Evidence:** confirmed
@@ -143,9 +154,11 @@ Every release advances this repo's own `context-schema` (in this file's config b
 
 ## `migrations.md` covers anything an existing project needs to know about or act on, not only `context/` entry-format changes
 
+**Id:** cff0c5b9-ea2c-4b80-894b-fbea727bf7d1
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
+**See:** entry-format.md#contextindexmd-entries-are-sorted-alphabetically-by-filename — 5443daf8-b878-4249-82ea-464afb76d804 — as of 2026-09-28
 
 `references/migrations.md` records what changed in each version that an existing project may need to know about or act on — structural/placement conventions (e.g. `context/index.md`'s sort order) and config defaults added to the project or personal config file (`.keep-the-why`, `~/.keep-the-why/<id>.md`; the `AGENTS.md`/`AGENTS.local.md` blocks when this was decided), not only changes to the `context/` entry format itself. A purely informational entry (a field silently backfilled to a documented default) still gets recorded, just without the migrate-now/defer/decline prompt — that prompt is reserved for entries that actually require doing something.
 
@@ -157,6 +170,7 @@ Every release advances this repo's own `context-schema` (in this file's config b
 
 ## `capture-confirmation` is project-wide only, for now — deliberately, to test first
 
+**Id:** af793622-b416-4bdf-a171-7d416890ccb9
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -169,9 +183,11 @@ Every release advances this repo's own `context-schema` (in this file's config b
 
 ## `source-reference` asks about ticket/issue links, doesn't require one to exist, and ships project-wide only
 
+**Id:** ef5a3768-06cd-4a30-bdee-9905012f2061
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
+**See:** positioning.md#no-name-by-name-comparison-against-competing-tools-only-named-standards — 6f5393b2-4bf6-419e-a52e-089ad7ebd33a — as of 2026-09-28
 
 New project setting `source-reference` (`always` / `never` / `filtered: <criteria>`, default `never`) governs whether the skill actively asks for a related issue, ticket, PR, or post-mortem when recording a `context/` entry — distinct from rule 2's existing Source field, which was already able to hold this but was never actively sought.
 
@@ -185,11 +201,13 @@ New project setting `source-reference` (`always` / `never` / `filtered: <criteri
 
 ## `local-lint` is a personal setting with default `ask`, and the linter is brought up to the skill, never the reverse
 
+**Id:** 5af60a72-dce2-4127-a3d4-53a45d635a83
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
-**Source:** maintainer design discussion, 2026-09-08 (two runs with two audiences, the version floor, "lowering the schema is out of the question", "the wizard installs it, with an OK" and "the default should lint" were all maintainer calls; `ask` rather than `auto` as that default was the implementer's proposal, accepted)
+**Source:** maintainer design discussion, 2026-09-08 (two runs with two audiences, the version floor, "lowering the schema is out of the question", "the wizard installs it, with an OK" and "the default should lint" were all maintainer calls; `ask` rather than `auto` as that default was the implementer's proposal, accepted); the default re-checked with the maintainer, 2026-09-29
 **Revisit when:** the linter is bundled with the skill or runs without an install step, or a project-level "everyone here lints locally" requirement turns out to be wanted
+**See:** config-format.md#wizard-defaults-are-the-fully-integrated-values-a-default-is-what-a-new-setup-gets-not-what-an-absent-field-means — 426e2723-f526-4415-992f-e11d31e167ce — as of 2026-09-29
 
 The setting that makes the skill run `keep-the-why-lint` after its own writes lives in `~/.keep-the-why/<id>.md` (`local-lint: auto | ask | no`), is asked by the personal wizard, defaults to `ask`, and can be suggested by a project through `personal-defaults`. The linter's first three version segments must be at least the skill's `metadata.version`; the skill installs or updates the linter to get there (unasked under `auto`, asked under `ask`), and never edits `context-schema` or its own version to meet an older linter.
 
@@ -203,8 +221,11 @@ The setting that makes the skill run `keep-the-why-lint` after its own writes li
 
 **Rejected alternative:** run the older linter anyway when the required version is not on PyPI, with a note. Rejected because a linter below the skill's version doesn't know the gates the skill just wrote to, so its "clean" would be no information — saying once that the check is unavailable is more honest than a green line that checks less than it looks.
 
+**Consequence (0.15.0, maintainer decision):** the default was turned around the same day — a new setup gets `local-lint: auto`, the wizard's question names the install and "defaults" is the go-ahead; `ask` stays what an absent line means, so no existing machine installs anything because of a skill update ("Wizard defaults are the fully integrated values", this file). The argument above for `ask` as the default was overruled there; the rest of this entry — a personal setting, the floor pointing one direction, never lowering `context-schema` — stands. Surfaced by the documentation audit of 2026-09-29 and re-checked then.
+
 ## Wizard defaults are the fully integrated values; a default is what a new setup gets, not what an absent field means
 
+**Id:** 426e2723-f526-4415-992f-e11d31e167ce
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -221,3 +242,22 @@ Three wizard defaults are the values on which the skill is fully integrated: `co
 
 **Rejected alternative:** `pending-confirmation-check: on-start` and a `personal-defaults` block by default. Rejected because both add output or committed content that a project may not want: a check line at session start where nothing is pending is noise, and a defaults block in `.keep-the-why` is a statement to future developers a first-time setup should not make on its own.
 
+## Optional components default to no: the agent knows them, offers them, and sets them up only on request
+
+**Id:** 7889e8b2-d2c3-458d-a19e-10638aca9ded
+**Type:** decision
+**Status:** active
+**Evidence:** confirmed
+**Source:** maintainer design discussion, 2026-10-02 — "the agent shouldn't just do it itself; it should only know how, be able to offer it to the user, and do it when the user calls for it"; "the skill has to be installed, the rest is optional"; autostart "should be done, yes — but only with the user's OK; you can ask"
+**Revisit when:** a fourth optional component appears, or measurement shows "defaults" setups missing the linter in CI in a way that costs projects malformed entries
+**See:** config-format.md#wizard-defaults-are-the-fully-integrated-values-a-default-is-what-a-new-setup-gets-not-what-an-absent-field-means — 426e2723-f526-4415-992f-e11d31e167ce — as of 2026-10-02
+
+Three components go beyond the skill: the linter in the project's CI, the dashboard on the project's site (into an existing docs build, or a GitHub Pages workflow of its own), and a listing in the registry. For each one the skill carries how it is set up (`references/ci-linting.md`, "Optional components"), offers it where it fits, and sets it up only on a yes or a request. The project wizard asks about the first two with the default *no* — the linter's CI question had defaulted to yes wherever GitHub or GitLab was detected — and the registry is offered once, after the dashboard is published, its pull request opened only when asked. A "defaults" answer, in the wizard or in the request, is not a yes to any of them. Autostart is not one of them: it is part of the skill getting loaded, stays the wizard's default (*the project asks*), and is written because the person accepted the list that shows it, or asked for it in the request.
+
+**Reason:** the skill is the one part a project needs; everything else is the project's choice, and the maintainer's line is that the agent knows it, offers it and does it on request — not as a side effect of accepting defaults. The earlier default of yes for the linter's CI made a "defaults" answer write a workflow file into the project's CI, which is exactly the side effect the line excludes.
+
+**Rejected alternative:** the skill does not carry the registry or the Pages workflow at all, and the person follows the docs. Rejected: the point of the change is that the person says one sentence to the agent and the agent knows the rest.
+
+**Rejected alternative:** the agent sets the components up as part of the default setup (the linter's CI as before, the dashboard where a remote is on GitHub). Rejected by the maintainer — see the reason.
+
+**Rejected alternative:** the registry pull request only on request, never offered. The assisting agent's first proposal; the maintainer wanted the agent able to offer it — once, after the dashboard is live, not repeated.

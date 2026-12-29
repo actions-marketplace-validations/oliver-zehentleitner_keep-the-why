@@ -200,14 +200,14 @@ restrained.
 ## Usage
 
 ```bash
-# everything (88 cases; expect a long run and real API usage)
+# everything (104 cases; expect a long run and real API usage)
 python3 tools/evals/run.py --all
 
 # a subset
 python3 tools/evals/run.py --cases continuous-capture-basic,chestertons-fence-guard
 
 # knobs
-python3 tools/evals/run.py --all --parallel 4 --model sonnet --judge-model sonnet
+python3 tools/evals/run.py --all --parallel 4 --model sonnet --judge-model opus
 
 # a different driver — model syntax is driver-specific
 python3 tools/evals/run.py --all --driver pi --model ollama/qwen3.8:27b --parallel 1
@@ -343,9 +343,11 @@ per-case resumability), just many of them at once — a re-run against the same
 `--results-dir` only retries combinations that didn't fully resolve last
 time, same as re-running a single-driver command. Prints and saves a
 ready-to-paste `docs/agent-matrix.md`-style table
-(`<results-dir>/matrix-summary.md` and `.json`) — that page's prose sections
-are hand-curated and this doesn't touch them, so pasting rows in is still a
-manual step. A cell names its instruments: verdict and judge score, the
+(`<results-dir>/matrix-summary.md` and `.json`) — a pass over the whole grid
+is a new round and goes into a page of its own, `docs/agent-matrix/round-N.md`,
+which `docs/agent-matrix.md` includes and lists under "Rounds"; the earlier
+round's page stays as it is. The prose sections are hand-curated and this
+doesn't touch them, so pasting rows in is still a manual step. A cell names its instruments: verdict and judge score, the
 mechanical restraint code, then the agent CLI and its version, the model as
 resolved (the vendor's canonical id where the CLI reports one, else the id
 asked for), the skill version and the date — one item per line inside the
@@ -393,13 +395,26 @@ code change.
     case's question
   - `"disallowed_tools": [names]` — passed to `--disallowedTools` (e.g. deny
     `WebFetch`/`WebSearch` to simulate a session without web access)
+  - `"cwd": "src"` — start the agent's session in that subdirectory of the
+    project instead of its root; checks and the diff stay relative to the
+    root. For the discovery rule (the nearest `.keep-the-why` walking up) and
+    for a mono repo's sub-project. With `explicit_load`, the skill path the
+    agent is told is made relative to that directory
+  - `"remote": "git@github.com:acme/widget.git"` — add it as `origin` after
+    the initial commit (nothing is fetched); for the `canonical` backfill
+  - `"remotes": {"origin": "…", "upstream": "…"}` — several named remotes, e.g.
+    a fork checkout, where `canonical` must come from `upstream`
+  - keys starting with `_` are notes (an id a check refers to), ignored
 - `fixtures/<case-id>/home/` — optional, overlaid onto the fake `$HOME`
   (after the default personal config is seeded, or skipped per `"personal"`
   above) rather than into the project — for a case needing a *specific*
   `~/.keep-the-why/<id>.md` (an invalid or missing field, or values that
   differ from the default) or a `~/.keep-the-why/config` (the global
   `personal-defaults-policy`). `<id>` has to match whatever the case's
-  effective `.keep-the-why` actually carries as its `id` field.
+  effective `.keep-the-why` actually carries as its `id` field. `{{HOME}}` in
+  any text file under `home/` becomes the fake home's absolute path — the
+  mapping `~/.keep-the-why/projects.json` records where caches live as
+  absolute paths, which a fixture cannot know in advance.
 
 Keep the Why's personal config lives outside the project entirely, at
 `~/.keep-the-why/<id>.md` — each case run gets its own throwaway `$HOME`
@@ -423,6 +438,23 @@ already present.
 
 Six cases intentionally have no fixture directory and run on `_base` as-is;
 their prompts carry the whole scenario.
+
+## A logged-out CLI stops the run
+
+A session that expires mid-run (or a machine with no valid credential) makes
+every further case fail within seconds. That is not retried: no wait fixes it,
+only a person logging in does. The `claude` driver recognises it from the
+CLI's own signal — an event with `"error": "authentication_failed"`, the text
+"Not logged in · Please run /login" — and the runner matches the same text
+forms for every driver and for the judge (`AUTH_FAILURE_RE` in
+`ktw_evals/results.py`). The first such case marks the pass, the rest of the
+pass is skipped without an API call (verdict `auth_failed`), and the run
+stops with exit code 5 and the instruction to log in and re-run the same
+command against the same `--results-dir` — resolved cases are kept, only the
+rest runs again. Before this, an expired login on 2026-09-27 left fifteen
+cases failing in three to nine seconds each, retried every thirty seconds for
+the full ten hours of `--max-wait-hours`, and the error text showed only the
+head of the CLI's output — its session hooks — not the reason.
 
 ## Resilience to the account's own session/spend limits
 
@@ -497,7 +529,11 @@ normal model variance; re-run a surprising case before concluding anything.
 ## Ongoing status
 
 Current numbers, per-case results and the stated caveats: `docs/evals.md`,
-updated with every release (release checklist, "Measure the release").
+updated with every release (release checklist, "Measure the release"). Each
+measured series has a page of its own under `docs/evals/`, kept as
+published, with the `summary.md` of its runs under `docs/evals/runs/`. The
+site links them on its own — navigation, the row of series under each title
+and the table in the run history come from `tools/mkdocs/measurement_pages.py`.
 What changed and why: `CHANGELOG.md`. Open problems and ideas, one issue
 each: the [issue tracker](https://github.com/oliver-zehentleitner/keep-the-why/issues)
 — including the missing Gemini CLI driver ([#262](https://github.com/oliver-zehentleitner/keep-the-why/issues/262)),

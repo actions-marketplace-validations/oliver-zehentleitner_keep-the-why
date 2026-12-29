@@ -16,15 +16,35 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    # The environment holds the release-tags App's key and needs the
+    # maintainer's approval; only `main` and v*.*.* tags may deploy to it.
+    environment: release
     env:
       # The tag reaches the scripts as an environment variable, never by
       # `${{ }}` interpolation into `run:` — a tag name is a valid git ref
       # even when it contains quotes or semicolons.
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
     steps:
+      # `latest` sits under the release-tags ruleset, which GITHUB_TOKEN
+      # cannot bypass; the push at the end uses the App's token. Minted
+      # first, because everything between here and that push is this
+      # file's own scripts in the same approved job.
+      - name: Mint the release-tags token
+        id: app-token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          # a tag on a commit whose workflow files differ from the default branch's (main moved on with a
+          # workflow change while the run was waiting) counts as a workflow change to GitHub: without this
+          # the push is refused with GH013. See context/release-and-distribution.md.
+          permission-workflows: write
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.inputs.tag || github.ref }}
+          token: ${{ steps.app-token.outputs.token }}
 
       - name: Refuse non-skill tags
         # Bare v<major>.<minor>.<patch> tags are reserved for the skill: the
@@ -65,6 +85,8 @@ jobs:
             "$(grep -oP '(?<="version": ")[0-9]+\.[0-9]+\.[0-9]+' .codex-plugin/plugin.json | head -1)"
           check ".cursor-plugin/plugin.json version" \
             "$(grep -oP '(?<="version": ")[0-9]+\.[0-9]+\.[0-9]+' .cursor-plugin/plugin.json | head -1)"
+          check "package.json version" \
+            "$(grep -oP '(?<="version": ")[0-9]+\.[0-9]+\.[0-9]+' package.json | head -1)"
           check "llms.txt Version" \
             "$(grep -oP '(?<=^Version: )[0-9]+\.[0-9]+\.[0-9]+' llms.txt | head -1)"
           check ".keep-the-why context-schema" \
@@ -96,3 +118,37 @@ jobs:
         run: |
           git tag -f latest "$TAG"
           git push origin latest --force
+
+  npm:
+    # The same skill directory as an npm package, `keep-the-why`, for
+    # `pi install npm:keep-the-why` and the pi.dev package catalog (the
+    # `pi-package` keyword). Trusted publishing: npm trusts this workflow
+    # file through the OIDC token, no npm token is stored anywhere; the
+    # publish also carries provenance for the tag's commit. The version is
+    # *staged*, not released: it goes live only once the maintainer approves
+    # it with 2FA (`npm stage approve`, or on npmjs.com) — the trusted
+    # publisher is deliberately not allowed to publish directly, so a run
+    # nobody asked for cannot put a version in front of installs.
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Stage on npm
+        # `npm stage` needs a current npm; the runner's Node 24 may ship an
+        # older one, so npm updates itself first (npm's own trusted-publishing
+        # recipe does the same).
+        run: |
+          npm install -g npm@latest
+          npm --version
+          npm stage publish . --access public --provenance

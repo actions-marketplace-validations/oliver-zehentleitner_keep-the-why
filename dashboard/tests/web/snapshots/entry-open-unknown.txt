@@ -1,0 +1,174 @@
+# #entry/682e7ab6-125c-459f-9c67-a3c6b217d8ef
+
+## #main
+<div class="ktw-reader ktw-open">
+  <div class="ktw-crumbs">
+    <a href="#overview">
+      "Overview"
+    "/"
+    <a href="#topic/storage.md">
+      "Storage"
+    "/ line 3"
+    <button class="ktw-share-btn" title="copy a link to this entry — the project's published dashboard:\nhttps://acme.example/keep-the-why-dashboard/#entry/682e7ab6-125c-459f-9c67-a3c6b217d8ef" type="button">
+      "⧉ copy link"
+    <a class="ktw-ext ktw-share-btn ktw-source-link" href="https://github.com/acme/widget/blob/main/context/storage.md#writes-retry-three-times-on-a-busy-lock" rel="noopener" target="_blank">
+      "open source"
+      <svg aria-hidden="true" class="ktw-ext-icon" viewBox="0 0 24 24">
+        <path d="M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z">
+  <h1>
+    "Writes retry three times on a busy lock"
+  <div class="ktw-fields">
+    <span class="ktw-pill ktw-type">
+      "workaround"
+    <span class="ktw-pill ktw-status-open">
+      "open"
+    <span class="ktw-pill ktw-ev-unknown">
+      "unknown"
+    <span class="ktw-pill ktw-wrap">
+      "Source: code reading"
+  <div class="ktw-body">
+    <p>
+      "Writes retry three times when the lock is busy, with no backoff."
+    <div class="ktw-label ktw-why-open">
+      <b>
+        "Why this needs an answer"
+      <p>
+        "nobody knows where the three came from, or whether a backoff was ever tried."
+  <div class="ktw-body ktw-refs-box">
+    <h3>
+      "Referenced by (See)"
+    <div class="ktw-ref">
+      <a href="#entry/cc7ef11a-f83d-4d95-b45c-d43639003f41">
+        "The API is versioned in the path"
+      <span class="ktw-note">
+        "· API"
+  <div class="ktw-pager">
+    <span>
+    <a href="#entry/190b1989-a347-471b-8463-4f83b3cfff92">
+      "The 2026-03 lock storm →"
+
+## #details
+<div class="ktw-pane-width" title="the width of this pane: 1×, 2×, 3×, or half the page — one width where the pane is the graph, one where it holds details">
+  <span class="ktw-label">
+    "Width"
+  <span class="ktw-mini-width">
+    <button class type="button">
+      "1×"
+    <button class="ktw-on" type="button">
+      "2×"
+    <button class type="button">
+      "3×"
+    <button class type="button">
+      "½"
+<h3>
+  "Entry"
+<div class="ktw-kv">
+  <span class="ktw-k">
+    "Id"
+  <span class="ktw-v ktw-mono" title="the entry's address — what See and Superseded by lines resolve to">
+    "682e7ab6-125c-459f-9c67-a3c6b217d8ef"
+  <span class="ktw-k">
+    "at"
+  <span class="ktw-v ktw-mono">
+    <a class="ktw-gh" href="https://github.com/acme/widget/blob/main/context/storage.md#writes-retry-three-times-on-a-busy-lock" rel="noopener" target="_blank" title="open on the host">
+      "storage.md#writes-retry-three-times-on-a-busy-lock"
+  <span class="ktw-k">
+    "type"
+  <span class="ktw-v">
+    "workaround"
+  <span class="ktw-k">
+    "status"
+  <span class="ktw-v">
+    <span class="ktw-pill ktw-status-open">
+      "open"
+  <span class="ktw-k">
+    "evidence"
+  <span class="ktw-v">
+    <span class="ktw-pill ktw-ev-unknown">
+      "unknown"
+  <span class="ktw-k">
+    "source"
+  <span class="ktw-v">
+    "code reading"
+<h3>
+  "Git"
+<div class="ktw-kv">
+  <span class="ktw-k">
+    "created"
+  <span class="ktw-v">
+    <a class="ktw-author" href="https://github.com/acme/widget/commit/c385d65" rel="noopener" target="_blank" title="Bob Example — open the profile on the host (looked up from commit c385d65)">
+      "Bob Example"
+    "· 2026-03-20 ·"
+    <code>
+      "c385d65"
+  <span class="ktw-k">
+    "last touched"
+  <span class="ktw-v">
+    <a class="ktw-author" href="https://github.com/acme/widget/commit/c385d65" rel="noopener" target="_blank" title="Bob Example — open the profile on the host (looked up from commit c385d65)">
+      "Bob Example"
+    "· 2026-03-20 ·"
+    <code>
+      "c385d65"
+<h3>
+  "Status history"
+<ul class="ktw-hist">
+  <li class="ktw-open">
+    "open"
+    <div class="ktw-d">
+      <a class="ktw-author" href="https://github.com/acme/widget/commit/c385d65" rel="noopener" target="_blank" title="Bob Example — open the profile on the host (looked up from commit c385d65)">
+        "Bob Example"
+      "· 2026-03-20 · c385d65"
+<h3>
+  "Backlinks (2)"
+<a class="ktw-backlink" href="#entry/cc7ef11a-f83d-4d95-b45c-d43639003f41">
+  "The API is versioned in the path"
+  <div class="ktw-note">
+    "API"
+<a class="ktw-backlink" href="#entry/3c80c624-2274-497a-a1f0-d8ff65b0e0c3">
+  "Sync waits for the snapshot before replaying the buffer"
+  <div class="ktw-note">
+    "Sync"
+<h3>
+  "Linked after this (3)"
+<p class="ktw-note">
+  "This entry is in question (open); these later entries are linked after it — check whether they depend on it."
+<a class="ktw-backlink" href="#entry/cc7ef11a-f83d-4d95-b45c-d43639003f41">
+  "The API is versioned in the path"
+  <div class="ktw-note">
+    "acme---widget"
+<a class="ktw-backlink" href="#entry/f5383416-90c8-4c5c-affc-01c3c67d0518">
+  "Pagination uses opaque cursors"
+  <div class="ktw-note">
+    "acme---widget"
+<a class="ktw-backlink" href="#entry/f5ac4f25-a9f1-490a-a4ca-62d5f0db4a06">
+  "Errors carry a stable code beside the message"
+  <div class="ktw-note">
+    "acme---widget"
+<h3>
+  "In thoughts (1)"
+<a class="ktw-backlink" href="#thought/682e7ab6-125c-459f-9c67-a3c6b217d8ef,cc7ef11a-f83d-4d95-b45c-d43639003f41,f5383416-90c8-4c5c-affc-01c3c67d0518,f5ac4f25-a9f1-490a-a4ca-62d5f0db4a06" title="Writes retry three times on a busy lock\n→ The API is versioned in the path\n→ Pagination uses opaque cursors\n→ Errors carry a stable code beside the message">
+  "Writes retry three times on a bu… → Errors carry a stable code besid…"
+  <div class="ktw-note">
+    "step 1 of 4 · starts unknown"
+<h3>
+  "Graph"
+<div class="ktw-mini ktw-tall">
+  <canvas height="0" width="0">
+  <span class="ktw-mini-seg">
+    <button class="ktw-on" title="this entry's or topic's neighbourhood" type="button">
+      "near"
+    <button class title="the whole project" type="button">
+      "project"
+  <span class="ktw-mini-hint">
+    "click to open"
+  <span class="ktw-mini-corner">
+    <button aria-label="redraw the graph: laid out anew from the start, every node you placed let go, as a fresh load lays it out — the thought held and the switches stay" class="ktw-mini-corner-btn" title="redraw the graph: laid out anew from the start, every node you placed let go, as a fresh load lays it out — the thought held and the switches stay" type="button">
+      "redraw"
+    <button class="ktw-mini-corner-btn" title="fit the view: everything in the box" type="button">
+      "fit"
+    <button class="ktw-mini-corner-btn" title="let go of the held thought — every node alike again (Esc, on a page without a reset of its own)" type="button">
+      "reset"
+  <button class="ktw-mini-open" title="open the full graph — the same level, centred on what is shown here" type="button">
+    "⤢ full graph"
+  "null"
+  <div class="ktw-mini-filters ktw-graph-ui" hidden>

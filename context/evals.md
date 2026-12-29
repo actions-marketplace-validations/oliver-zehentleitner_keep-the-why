@@ -4,6 +4,7 @@ Design decisions about `tools/evals/` — the runner, the judge, the fixtures, w
 
 ## The runner is a package with one module per responsibility, `run.py` stays the entry point
 
+**Id:** 002223b0-9a06-47e8-bec1-5785845ee367
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -20,6 +21,7 @@ Design decisions about `tools/evals/` — the runner, the judge, the fixtures, w
 
 ## Deterministic checks decide a case when they fail; the judge only grades what a machine can't settle
 
+**Id:** c800497a-dc70-47fa-bf81-518ef72dccd2
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -36,6 +38,7 @@ A case in `evals.json` may declare `checks` (file written / not written under a 
 
 ## The summary reports activation, completion, deterministic checks and judge pass as four numbers, not one
 
+**Id:** 1bca6651-98b3-40c5-bb8b-af60e66f170f
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -50,6 +53,7 @@ A case in `evals.json` may declare `checks` (file written / not written under a 
 
 ## Case workdirs must not live under the operator's home; the runner refuses to start if they would
 
+**Id:** 2b87afc0-c8ac-4615-95ca-16d0a5db455f
 **Type:** incident
 **Type:** constraint
 **Status:** active
@@ -65,10 +69,11 @@ The eval runner's per-case fake `$HOME` isolates the agent from the operator's r
 
 ## A release series passes when every case passes two of three runs, no run has more than one failed case, and no guard check is violated at all
 
+**Id:** 3e9ac8de-02ec-41d3-bb6a-d2c44e93d2c7
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
-**Source:** 19 consecutive full runs on 2026-09-16/17 (`docs/evals.md`, "How a series is judged"); maintainer decision, 2026-09-17
+**Source:** 19 consecutive full runs on 2026-09-16/17 (`docs/evals.md`, "How a series is judged"); maintainer decision, 2026-09-17; maintainer decision on a series measured after its release, 2026-09-30
 **Revisit when:** a newer agent model moves the per-case pass rate far enough that a series misses neither line for several releases — then the lines can be tightened
 
 Three consecutive full runs are judged together by `tools/evals/series.py`: per case, at least 2 of 3 passes; per run, at most one failed case. A case that fails once is reported with the judge's reason and treated as variance until it comes back.
@@ -83,10 +88,13 @@ Three consecutive full runs are judged together by `tools/evals/series.py`: per 
 
 **The instrument is named, added 2026-09-21**, same round of feedback: agent and judge run through the `sonnet` alias, which the vendor can move to a newer model without a trace here, and nothing in a result said which judge prompt had graded it. Every record now carries the resolved model ids and a hash of the judge prompt. Pinning an exact model id in the runner was the alternative; rejected because the suite should follow the model its users get, and recording makes the moment it changes visible instead of preventing it.
 
+**Measured after the release, added 2026-09-30:** the 0.18.0 series (100 · 100 · 98 of 101) missed all three lines on a tag that was already out. The rule is a gate for a release that has not gone out yet; a series taken afterwards has nothing left to hold back and is documented as measured, not re-taken until it passes — and nothing more: no issues are opened from it. The suite is run again on the current `main`, and what that measurement finds becomes the issues that are worked on before the next release. `series.py --record` recorded it; it refuses only an incomplete series. The checklist takes the measurement on the tag (step 14, after the tag in step 11), so in that order the rule can only ever act on the release after; whether the measurement moves ahead of the tag is open.
+
 **Consequence:** `series.py` exits non-zero when any of the three lines is missed, and the release checklist names it. The per-run line fails by chance more often than the per-case one at today's rate; when it does, the run's failures are read before anything is re-measured, which is the point of having it.
 
 ## A sentence goes into the skill for a failure form seen twice, not for a single flip; the ask-versus-write logic is a table
 
+**Id:** 0f4d02ef-8b28-415e-9f9f-a1513cd388df
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -103,6 +111,7 @@ Wording changes that come out of an eval series are limited to forms that failed
 
 ## The instrument moved under the same model id; a run now records CLI version and session shape, and stored runs can be re-graded
 
+**Id:** 3cd6ee21-a3e4-4e0c-9605-a902a762c038
 **Type:** incident
 **Type:** decision
 **Status:** active
@@ -121,3 +130,63 @@ Four days after the 0.17.0 series (87/88/87), the same skill text (three explana
 **Resolution (2026-09-22):** the next morning the same model id read 11.5–12 turns per case again and the same tag measured 87 · 87 · 88 — the series rule passed, 86 cases 3/3, guards held. The drift lasted one evening. Both series stay in the run history; `history.json` carries the one measured under the instrument the rules were calibrated on. Nothing in the skill was changed for the evening's failures, which is what the twice-seen rule prescribes.
 
 **Consequence:** `summary.json` carries `cli_version`, `median_turns`, `median_tool_calls`; release checklist step 14 compares instruments before it compares pass counts; the operator's `~/.local/bin` is shadowed without the linter launchers in every session (a reinstalled host linter cost two cases that evening); `docs/evals.md` names the 0.17.0 series' CLI as 2.1.274, not 2.1.273 as it had said.
+
+## A measured series gets a page of its own and is never overwritten; `docs/evals.md` includes the current one
+
+**Id:** a788c308-32cc-406a-8038-aa49067fdb71
+**Type:** decision
+**Status:** active
+**Evidence:** confirmed
+**Source:** maintainer decision, 2026-09-30; the Git history of `docs/evals.md` and `docs/agent-matrix.md`
+**See:** evals.md#the-instrument-moved-under-the-same-model-id-a-run-now-records-cli-version-and-session-shape-and-stored-runs-can-be-re-graded — 3cd6ee21-a3e4-4e0c-9605-a902a762c038 — as of 2026-09-30
+**Revisit when:** the run history grows too long to serve as the index of the series pages, or writing a series page by hand becomes the step that delays a measurement
+
+Each release measurement is a page, `docs/evals/<version>.md` — the results block, the four numbers, the per-case table. `docs/evals.md` keeps its address and its sections and pulls the current series in with `include-markdown`, between two markers in the series page; its run history links every version to its page. The `summary.md` the runner wrote for each run is published beside it under `docs/evals/runs/<version>/`; the per-case JSON with the transcripts stays uncommitted, as before. The agent & model matrix does the same by round (`docs/agent-matrix/round-N.md`), not by version: a pass over the grid is not tied to one skill release — round 1 spans 0.9.0 and 0.9.2.
+
+**Reason:** until 0.18.0 the "Latest full-suite results" block and the per-case table were replaced with every release, and what was left of a series was its row in the run history. The rest was in Git — there for someone who knows to look, not for a reader of the site, and this project of all projects should not answer "what did the 0.16.1 series look like" with "check out an old commit". Overwriting also left residue: two releases on, the caveats still described the 0.16.3 series' flips, and a sentence pointed at a table that had not been on the page since 0.12.0. A page per series settles both — what is true of one series travels with it, and the living page keeps what holds for all of them. The include turns a release into an addition: a new file, one changed line, one new row. There is no copy step to forget, and the living page cannot say something else than the series page.
+
+The fourteen earlier series, 0.6.2 to 0.17.1, were restored from the file's history as published, not re-worded: a rewritten archive would be a second account of a measurement, written without the runs in front of it. Each page names the commit it was taken from and says that "above" and "below" mean the page of its day. The same holds for a series that went badly (the entry cited above): it keeps its page.
+
+**Finding a series, added 2026-09-30:** the first version linked the series pages from the run history only, where the version sits in a table of long notes, and a series page had no way to its neighbours — the maintainer's verdict after the merge: one has to search for the versions in the text. Now each page carries a row of all series (or rounds) under its title and older/newer links at its foot, the run history opens with a short table of all series, and the navigation entry a page belongs to stays marked while it is open. A navigation group per collection ("Series", "Rounds") was live for a few hours and taken out again on the maintainer's word: a collapsible entry that opens no page of its own is the clickable-heading problem `positioning.md` already settled — sections are headings, entries are pages. None of that is written into the pages: `tools/mkdocs/measurement_pages.py` builds it from the files that exist (the table from two front-matter lines, `series.measured` and `series.passed`). That part is the implementation's choice and follows from the rule above — written by hand, the newer-link and the row of series would have to be edited into every earlier page with each release, which is the overwriting this entry ends.
+
+**Rejected alternative:** a copy of the whole page per release. The methodology sections would then exist fourteen times, each frozen at a different state, and nothing would say which one is in force. Also rejected: leaving it to Git history — the state this replaces.
+
+**Consequence:** release checklist step 14 writes a new page instead of editing a block. Series pages, round pages and run summaries are out of the site search (front matter), so a search finds the current state; the run summaries are also out of the navigation (`not_in_nav`), their series page links them. `docs/evals/runs/` is out of the link check: the runner cuts a quoted URL off at its column limit.
+
+## A rule the agent must not miss stands in `SKILL.md`, not only in a reference file
+
+**Id:** 0dc16831-abf0-4065-bae3-47d5e2ca4d20
+**Type:** decision
+**Status:** active
+**Evidence:** confirmed
+**Source:** baseline series on main, 2026-10-02 (three runs, 103 cases, `claude-sonnet-5-5`), and its failure analysis; maintainer approval of the fix package
+**Revisit when:** the agent model changes again, or a series shows the session shape (median tool calls) back near what Sonnet 5 had
+
+The skill's design leaned on reference files for detail: `SKILL.md` names the rule and points at where it is spelled out. That stays the shape, but a rule whose miss does harm — how the linter may be installed, when `dashboard-state` is written — gets its operative clause in `SKILL.md` or in the very sentence the agent is on, not only behind a pointer.
+
+**Reason:** `claude-sonnet-5-5` works in about half the steps Sonnet 5 did (median 4 tool calls per case instead of 11, 6 turns instead of 13) and opens a referenced file far less often. In the baseline every failing `local-lint-auto` run installed into a virtual environment, which `references/setup.md` forbids; none of them had opened that section, and the one run that did passed. Without the reference, the agent falls back on its trained habit.
+
+**Consequence (same day, maintainer decision):** where a reference file holds a procedure that cannot be shortened into a clause — the wizards, the migration sections, local linting, the optional components, a retrospective pass, an interview — `SKILL.md`'s pointer is phrased as a read-before trigger at the point of action ("before presenting it, read …") instead of a "see …" an agent can take for optional. A pointer to background stays a pointer.
+
+**Rejected alternative:** an instruction to always read every reference file named in `SKILL.md`. Rejected because it multiplies the cost of every session for rules most sessions never touch; the point of reference files is loading on demand.
+
+**Rejected alternative:** moving the reference files' content into `SKILL.md`. Rejected because the skill would grow past what is cheap to load at every activation (`CONTRIBUTING.md`); only the clause that must not be missed moves.
+
+## The judge is Opus, a stronger model than the agent under test
+
+**Id:** 5930a05f-0c02-4d36-aa0d-fcbef30315be
+**Type:** decision
+**Status:** active
+**Evidence:** confirmed
+**Source:** maintainer decision 2026-10-04/05 ("the judge should be reliable and not become a product of its own"; "if Sonnet is too weak as judge, we go to Opus"); a regrade of the 0.19.1 candidate series (`tools/evals/regrade.py --judge-model opus`, all 309 records)
+**Revisit when:** the agent under test moves to Opus itself, or a regrade shows the Opus judge flipping passes it should not
+
+From 0.19.1 on, the eval judge (`--judge-model`, the default in `run.py` and `regrade.py`) is Claude Opus; the agent under test stays Sonnet. Up to 0.19.0 the judge was the same model as the agent.
+
+**Reason:** on `claude-sonnet-5-5` the judge was the larger part of the noise. Re-grading the candidate series (98 · 100 · 98 of 103 with the Sonnet judge) with Opus kept all 296 passes, confirmed 3 of the 13 fails and overturned 10 — fails such as a verdict of "fail" beside the judge's own "should be read as pass-like", or a deduction for a write the skill requires. With the Opus judge the same three runs read 102 · 102 · 102 and pass every gate of the series rule. Calibrating case texts against a Sonnet judge had turned into chasing it: each round one case was fixed and another flipped.
+
+**Rejected alternative:** keep Sonnet and keep calibrating case texts. Rejected — the cases began to spell out what the skill already says, for a judge that did not read it the same way twice; the judge is an instrument, and the instrument should be steadier than what it measures.
+
+**Rejected alternative:** a judge prompt tuned per failure form. Rejected by the maintainer: the judge should be reliable, not a product of its own.
+
+**Consequence:** a change of instrument. Series from 0.19.1 on are not directly comparable with earlier ones; `docs/evals.md` says from which version the judge is Opus, and the judge model is recorded in every run.

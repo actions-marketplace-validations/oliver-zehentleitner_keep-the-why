@@ -21,27 +21,62 @@ from datetime import datetime, timezone
 from ktw_lint import __version__ as LINT_VERSION
 from ktw_lint.checks import Linter
 from ktw_lint.cli import _load_config
-from ktw_lint.entries import parse_topic_text
+from ktw_lint.entries import KNOWN_FIELDS, anchor, parse_topic_text
 from ktw_lint.findings import ERROR
 
 from . import __version__, gitinfo
+from .projects import same_repo_family
 
 GUARD_FILES = {"index.md", "README.md", "AGENTS.md", "CLAUDE.md"}
 _H1_RE = re.compile(r"^#\s+(.*?)\s*$")
 _INDEX_LINE_RE = re.compile(r"^\s*-\s*\[[^\]]+\]\(([^)]+)\)\s*(?:—|-|–)?\s*(.*)$")
+# the header fields, as the linter knows them — the body starts after the last one
 _FIELD_RE = re.compile(
-    r"^\*\*(Type|Status|Evidence|Source|Verification|Revisit when):\*\*\s*(.*?)\s*$"
+    r"^\*\*(" + "|".join(re.escape(f) for f in KNOWN_FIELDS) + r"):\*\*\s*(.*?)\s*$"
 )
 _LABEL_RE = re.compile(
     r"^\*\*(Reason|Rejected alternative|Consequence|Considered|Why this needs an answer):\*\*\s*(.*)$"
 )
 _REF_RE = re.compile(r"`?([A-Za-z0-9][A-Za-z0-9._-]*\.md)`?")
-_SLUG_RE = re.compile(r"[^a-z0-9]+")
+# `<locator> — <uuid> — as of <date>` (a See line, or a cross-project Superseded by)
+_SEE_RE = re.compile(
+    r"^(?P<locator>\S+)\s+[—–-]\s+(?P<uuid>[0-9a-f-]{36})\s+[—–-]\s+as of\s+(?P<date>\d{4}-\d{2}-\d{2})$"
+)
+
+
+def parse_reference(value: str) -> dict | None:
+    """A See value as {locator, file, anchor, uuid, date, remote}; None when it
+    is not in the documented shape. `file`/`anchor` are set for a local
+    locator, `remote` is the canonical for a cross-project one."""
+    m = _SEE_RE.match(value.strip())
+    if not m:
+        return None
+    locator = m.group("locator")
+    ref = {
+        "locator": locator,
+        "uuid": m.group("uuid"),
+        "date": m.group("date"),
+        "file": None,
+        "anchor": None,
+        "remote": None,
+    }
+    if locator.startswith("https://"):
+        ref["remote"] = locator
+    else:
+        file, _, anchor = locator.partition("#")
+        ref["file"] = file
+        ref["anchor"] = anchor or None
+    return ref
+
+
 _FENCE_RE = re.compile(r"^\s*(```|~~~)")
 
 
 def slugify(title: str) -> str:
-    return _SLUG_RE.sub("-", title.lower()).strip("-")
+    """An entry's id after its file: the heading's anchor as the host renders it
+    (ktw_lint.entries.anchor), so `<file>#<anchor>` is the same address a `See`
+    locator writes and the host links to."""
+    return anchor(title)
 
 
 def _topic_title(text: str, fallback: str) -> str:
@@ -117,10 +152,48 @@ def _body(lines: list[str], start: int, end: int) -> dict:
     }
 
 
+STATE_JSON_VERSION = (
+    2  # 2: an export keeps the bodies in state.body.json beside state.json
+)
+
+
 def _config_dict(block) -> dict:
     if block is None:
         return {}
     return {key: vals[0][1] for key, vals in block.fields.items() if vals}
+
+
+_CHILD_SPLIT_RE = re.compile(r"\s+[—–-]\s+")
+
+
+def _fork_of(repo, canonical: str):
+    """{of, by} when this checkout is a fork of another repository, else
+    None. Two signals, no host API: an `upstream` remote (the convention
+    `gh repo fork` and most contributor guides set up — what Git itself
+    says), or an `origin` that is not the project's `canonical` (what the
+    project says its published repository is). A mirror looks the same as
+    a fork by the second signal; the page says which signal it was."""
+    if repo.upstream and repo.upstream.lower() != (repo.remote or "").lower():
+        return {"of": repo.upstream, "by": "upstream"}
+    canon = gitinfo.normalize_remote(canonical or "")
+    if canon and repo.remote and canon.lower() != repo.remote.lower():
+        return {"of": canon, "by": "canonical"}
+    return None
+
+
+def _children_list(block) -> list[dict]:
+    """The parent's children block as [{name, location, scope}]."""
+    if block is None:
+        return []
+    rows = []
+    for name, vals in block.fields.items():
+        if not vals:
+            continue
+        parts = _CHILD_SPLIT_RE.split(vals[0][1].strip(), maxsplit=1)
+        location = parts[0].strip().strip("`").strip()
+        scope = parts[1].strip() if len(parts) > 1 else ""
+        rows.append({"name": name, "location": location, "scope": scope})
+    return rows
 
 
 class StateBuilder:
@@ -157,6 +230,10 @@ class StateBuilder:
         authors = self._authors(entries, names)
 
         state = {
+            # the shape of this document, for a reader that did not produce it
+            # (public mode loads another project's export; unknown keys are
+            # ignored there, missing ones rendered blank, never a broken page)
+            "state-json": STATE_JSON_VERSION,
             "generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "dashboard": __version__,
             "linter": LINT_VERSION,
@@ -170,11 +247,35 @@ class StateBuilder:
                     _config_dict(parsed.personal_defaults) if parsed else {}
                 ),
                 "config_file": parsed.path if parsed else None,
-                "git": self._repo_dict(repo),
+                "canonical": _config_dict(parsed.config if parsed else None).get(
+                    "canonical", ""
+                ),
+                "root": _config_dict(parsed.config if parsed else None)
+                .get("root", "")
+                .strip("`"),
+                "parent": _config_dict(parsed.config if parsed else None)
+                .get("parent", "")
+                .strip("`"),
+                "dashboard_state": _config_dict(parsed.config if parsed else None).get(
+                    "dashboard-state", ""
+                ),
+                "children": _children_list(parsed.children if parsed else None),
+                # a family root whose members all live in this repository gets
+                # a family badge at export; `missing` says who keeps it from one
+                "family_badge": same_repo_family(self.root),
+                "git": self._repo_dict(
+                    repo,
+                    _config_dict(parsed.config if parsed else None).get(
+                        "canonical", ""
+                    ),
+                ),
             },
             "topics": topics,
             "entries": entries,
             "authors": authors,
+            # names replaced by --anonymize: the page offers no profile lookup,
+            # which would name the person behind a commit
+            "anonymized": bool(self.anonymize),
             "findings": {
                 "errors": errors,
                 "warnings": len(findings) - errors,
@@ -208,7 +309,7 @@ class StateBuilder:
 
     # -- internals ----------------------------------------------------------
 
-    def _repo_dict(self, repo):
+    def _repo_dict(self, repo, canonical=""):
         if repo is None:
             return {"available": False}
         return {
@@ -217,6 +318,8 @@ class StateBuilder:
             "head_full": repo.head_full,
             "branch": repo.branch,
             "remote": repo.remote,
+            "upstream": repo.upstream,
+            "fork": _fork_of(repo, canonical),
             "project_subdir": (
                 os.path.relpath(self.root, repo.root) if self.root != repo.root else ""
             ),
@@ -296,18 +399,29 @@ class StateBuilder:
                         end = j
                         break
                 body = _body(lines, e.line, end)
+                fields = {f.name: [x.value for x in e.get(f.name)] for f in e.fields}
+                see = [
+                    ref
+                    for ref in (parse_reference(v) for v in fields.get("See", []))
+                    if ref is not None
+                ]
                 refs = sorted(
                     {
                         r
                         for r in _REF_RE.findall(body["text"])
                         if r in known and r != name
                     }
+                    | {
+                        ref["file"]
+                        for ref in see
+                        if ref["file"] and ref["file"] in known and ref["file"] != name
+                    }
                 )
-                fields = {f.name: [x.value for x in e.get(f.name)] for f in e.fields}
                 status = (fields.get("Status") or [""])[0]
                 evidence = (fields.get("Evidence") or [""])[0]
                 entry = {
                     "id": f"{name}#{slugify(e.title)}",
+                    "uuid": (fields.get("Id") or [None])[0],
                     "file": name,
                     "line": e.line,
                     "end_line": end,
@@ -318,6 +432,8 @@ class StateBuilder:
                     "source": (fields.get("Source") or [None])[0],
                     "verification": (fields.get("Verification") or [None])[0],
                     "revisit_when": (fields.get("Revisit when") or [None])[0],
+                    "see": see,
+                    "superseded_by": (fields.get("Superseded by") or [None])[0],
                     "body": body,
                     "refs": refs,
                     "git": self._git_for_entry(git_file, e, end) if git_file else None,
@@ -378,12 +494,18 @@ class StateBuilder:
         last = None
         for bl in span:
             if bl.author == gitinfo.UNCOMMITTED:
-                last = {"author": gitinfo.UNCOMMITTED, "date": "", "commit": ""}
+                last = {
+                    "author": gitinfo.UNCOMMITTED,
+                    "date": "",
+                    "time": "",
+                    "commit": "",
+                }
                 break
             if last is None or (bl.time and bl.time > last["_t"]):
                 last = {
                     "author": bl.author,
                     "date": gitinfo.line_date(bl),
+                    "time": gitinfo.line_time(bl),
                     "commit": bl.sha,
                     "_t": bl.time,
                 }
@@ -392,7 +514,12 @@ class StateBuilder:
         created = git_file["created"].get(e.line)
         heading = blame[e.line - 1] if e.line - 1 < len(blame) else None
         if heading and heading.author == gitinfo.UNCOMMITTED:
-            created = {"author": gitinfo.UNCOMMITTED, "date": "", "commit": ""}
+            created = {
+                "author": gitinfo.UNCOMMITTED,
+                "date": "",
+                "time": "",
+                "commit": "",
+            }
         history = list(git_file["history"].get(e.line, []))
         return {"created": created, "last_touched": last, "status_history": history}
 

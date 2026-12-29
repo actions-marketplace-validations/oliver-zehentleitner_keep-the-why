@@ -101,7 +101,8 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
 }
-.ktw-cards--not {
+.ktw-cards--not,
+.ktw-cards--git {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .ktw-card {
@@ -141,3 +142,314 @@
 
 /* the experiment line in the trust section: same caption style, set off by a hairline */
 .ktw-experiment { margin-top: 1rem; padding-top: .9rem; border-top: 1px solid var(--ktw-border); }
+
+/* dashboard screenshots: a row of three under the big one, one per idea on the dashboard page */
+.ktw-shots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: .4rem 0 1.2rem; }
+.ktw-shots--two { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 1rem; }
+.md-typeset .ktw-shots figure, .md-typeset .ktw-shot-small { margin: 0; max-width: 100%; }
+.md-typeset .ktw-shot-small { margin: .8rem 0 1.4rem; max-width: 40rem; }
+.ktw-shots img, .ktw-shot-small img { display: block; width: 100%; border-radius: .4rem; border: 1px solid var(--md-default-fg-color--lightest); box-shadow: 0 6px 18px rgba(0, 0, 0, .15); }
+.ktw-shots a:hover img, .ktw-shot-small a:hover img { border-color: var(--md-accent-fg-color); }
+.md-typeset .ktw-shots figcaption, .md-typeset .ktw-shot-small figcaption { font-size: .72rem; opacity: .85; margin: .4rem 0 0; text-align: left; max-width: none; }
+@media screen and (max-width: 44.9375em) { .ktw-shots { grid-template-columns: 1fr; } }
+.md-typeset .ktw-shots figure > p, .md-typeset .ktw-shot-small > p { margin: 0; }
+
+/* ---- Eval series and matrix rounds (tools/mkdocs/measurement_pages.py) ----
+   The switcher under a page's title - one pill per series or round, the
+   open one filled - and the older / all / newer pager at its foot. */
+.md-typeset .ktw-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .3rem;
+  margin: -.2rem 0 1.4rem;
+  padding-bottom: .9rem;
+  border-bottom: 1px solid var(--md-default-fg-color--lightest);
+  font-size: .68rem;
+  line-height: 1.5;
+}
+.ktw-switch__label {
+  margin-left: .5rem;
+  margin-right: .35rem;
+  font-size: .6rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--md-default-fg-color--light);
+}
+.md-typeset .ktw-switch__item {
+  padding: .05rem .6rem;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 1rem;
+  color: var(--md-default-fg-color--light);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.md-typeset .ktw-switch__item:hover {
+  border-color: #845bed;
+  color: #845bed;
+}
+.md-typeset .ktw-switch__item--current,
+.md-typeset .ktw-switch__item--current:hover {
+  border-color: #845bed;
+  background: #845bed;
+  color: #fff;
+  font-weight: 700;
+}
+.ktw-switch__item small {
+  margin-left: .15rem;
+  font-size: .85em;
+  opacity: .75;
+}
+.md-typeset .ktw-pager {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 2.4rem;
+  padding-top: .9rem;
+  border-top: 1px solid var(--md-default-fg-color--lightest);
+  font-size: .72rem;
+}
+.ktw-pager__newer {
+  text-align: right;
+}
+.ktw-pager__all a {
+  color: var(--md-default-fg-color--light);
+}
+
+/* A series, round or run page is not in the navigation; the hook marks the
+   entry it belongs to. Material colors only the open page's own link, so
+   give the marked entry the same color. */
+.md-nav__item--active:not(.md-nav__item--nested):not(.md-nav__item--section) > a.md-nav__link {
+  color: var(--md-typeset-a-color);
+}
+
+.md-typeset .ktw-globe-link { font-size: .9rem; margin-top: -.4rem; }
+.md-typeset .ktw-globe-link a:first-child { font-size: 1.6rem; text-decoration: none; vertical-align: middle; margin-right: .2rem; }
+
+/* the globe link in the header bar (overrides/main.html) */
+.md-header__button.ktw-globe {
+  font-size: 1.5rem;
+  line-height: 1;
+  text-decoration: none;
+  margin: 0 .2rem;
+  opacity: .9;
+}
+/* The header's order, right of the title: search, globe, light/dark, repository. Material renders the palette
+   toggle before the search and the repository after it; the header is a flex row, so the order is set here, not by
+   rewriting the partial — the script appends the globe and leaves the rest to this. */
+.md-header__inner > .md-search { order: 1; }
+.md-header__inner > .ktw-globe { order: 2; }
+.md-header__inner > .md-header__option { order: 3; }
+.md-header__inner > .md-header__source { order: 4; }
+@media screen and (min-width: 60em) {
+  .md-header__button.ktw-globe { margin: 0 .3rem 0 .4rem; }
+}
+.md-header__button.ktw-globe:hover,
+.md-header__button.ktw-globe:focus-visible { opacity: 1; }
+
+/* the sentence to give an agent, as a code block for the copy button — wrapped like prose, not scrolled */
+.md-typeset .ktw-prompt pre > code {
+  white-space: pre-wrap;
+  word-break: normal;
+  overflow-wrap: anywhere;
+  font-size: .8rem;
+  line-height: 1.5;
+}
+
+/* Agent marquee under the hero buttons: two copies of the list, the track
+   slides by half its width, so the loop is seamless. Pure CSS; marquee.js,
+   when it runs, takes the motion over for drag-to-scroll. The host row
+   further down reuses these classes. */
+.ktw-agents {
+  margin: .6rem 0 0;
+  max-width: 48rem;
+}
+.md-typeset .ktw-agents + .ktw-caption {
+  margin-top: .3rem;
+}
+/* overflow-x: clip (not hidden) so the hover label may hang below the box. */
+.ktw-agents__viewport {
+  position: relative;
+  overflow-x: clip;
+  overflow-y: visible;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ktw-agents__viewport::before,
+.ktw-agents__viewport::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: -1rem;
+  width: 12%;
+  z-index: 1;
+  pointer-events: none;
+}
+.ktw-agents__viewport::before {
+  left: 0;
+  background: linear-gradient(to right, var(--md-default-bg-color), transparent);
+}
+.ktw-agents__viewport::after {
+  right: 0;
+  background: linear-gradient(to left, var(--md-default-bg-color), transparent);
+}
+.ktw-agents__viewport--dragging {
+  cursor: grabbing;
+}
+.ktw-agents__viewport--dragging .ktw-agents__item {
+  pointer-events: none;
+}
+.ktw-agents__track {
+  --ktw-strip: 1; /* read by marquee.js: 1 = moving strip, 0 = standing row */
+  display: flex;
+  gap: .9rem;
+  width: max-content;
+  will-change: transform;
+  animation: ktw-agents-scroll 70s linear infinite;
+}
+.ktw-agents__viewport:hover .ktw-agents__track,
+.ktw-agents__track:focus-within {
+  animation-play-state: paused;
+}
+/* With marquee.js running, the script drives the motion (drag to scroll). */
+.ktw-agents__track--scripted {
+  animation: none;
+}
+.ktw-agents__item {
+  position: relative;
+  flex: 0 0 auto;
+  display: block;
+  line-height: 0;
+  opacity: .7;
+  transition: opacity .3s;
+}
+.ktw-agents__item:hover,
+.ktw-agents__item:focus-visible {
+  opacity: 1;
+}
+/* The agent's name right under the hovered glyph, hanging below the box. */
+.ktw-agents__item::after {
+  content: attr(data-name);
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-top: .05rem;
+  padding: .05rem .2rem;
+  border-radius: .2rem;
+  font-size: .55rem;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--md-default-fg-color--light);
+  background: var(--md-default-bg-color);
+  opacity: 0;
+  transition: opacity .2s;
+  pointer-events: none;
+  z-index: 2;
+}
+.ktw-agents__item:hover::after,
+.ktw-agents__item:focus-visible::after {
+  opacity: 1;
+}
+/* The logo files are white glyphs centered on a black tile, the glyph
+   within the middle half of it. A luminance mask keeps the glyph and drops
+   the tile, mask-size 200% crops the empty margin, and the color comes
+   from the background, so the files stay untouched and the icons take the
+   button and link color. The mask-image itself is set inline per logo with
+   an absolute path: a url() inside a custom property resolves against the
+   stylesheet, not the page. */
+.ktw-agents__logo {
+  display: block;
+  width: 1.5rem;
+  height: 1.5rem;
+  background-color: var(--md-typeset-a-color); /* same as links and buttons */
+  -webkit-mask-size: 200%;
+  mask-size: 200%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  mask-mode: luminance;
+}
+/* Git hosts under the "Git does the rest" cards: the same marks as the
+   dashboard's HOSTS table (Simple Icons, CC0), in the agent strip's own
+   markup, so marquee.js drives both the same way (drag, hover pause). Six
+   marks do not fill a strip: where the width holds the row (six marks and
+   five gaps, 17.5rem) it stands centered, no motion, no fades, no second
+   copy; narrower than that the container query switches it to the strip —
+   the query is the measurement, and --ktw-strip tells the script which
+   mode the CSS chose. The query sits on .ktw-hosts and its rules address
+   descendants only: an element never matches a query against itself.
+   Simple Icons are filled glyphs on a transparent 24×24 box, so the mask
+   reads alpha and is scaled down to match the agents. */
+.ktw-hosts {
+  container-type: inline-size;
+  margin: 1.6rem 0 0;
+  max-width: none;
+}
+.ktw-hosts .ktw-agents__viewport {
+  cursor: default;
+}
+.ktw-hosts .ktw-agents__viewport::before,
+.ktw-hosts .ktw-agents__viewport::after {
+  display: none;
+}
+.ktw-hosts .ktw-agents__track {
+  --ktw-strip: 0;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.4rem;
+  width: auto;
+  animation: none;
+}
+.ktw-hosts .ktw-agents__item[aria-hidden="true"] {
+  display: none;
+}
+.ktw-hosts .ktw-agents__logo {
+  width: 1.75rem;
+  height: 1.75rem;
+  -webkit-mask-size: 66%;
+  mask-size: 66%;
+  mask-mode: alpha;
+}
+@container (max-width: 18rem) {
+  .ktw-hosts .ktw-agents__viewport {
+    cursor: grab;
+  }
+  .ktw-hosts .ktw-agents__viewport--dragging {
+    cursor: grabbing;
+  }
+  .ktw-hosts .ktw-agents__viewport::before,
+  .ktw-hosts .ktw-agents__viewport::after {
+    display: block;
+  }
+  .ktw-hosts .ktw-agents__track {
+    --ktw-strip: 1;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    width: max-content;
+    /* six marks at the agent strip's pace, roughly 24px/s */
+    animation: ktw-agents-scroll 16s linear infinite;
+  }
+  .ktw-hosts .ktw-agents__track--scripted {
+    animation: none;
+  }
+  .ktw-hosts .ktw-agents__item[aria-hidden="true"] {
+    display: block;
+  }
+}
+@keyframes ktw-agents-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+/* The .ktw-hosts selectors repeat so this outranks the container query's rules. */
+@media (prefers-reduced-motion: reduce) {
+  .ktw-agents__track, .ktw-hosts .ktw-agents__track { --ktw-strip: 0; animation: none; flex-wrap: wrap; width: auto; }
+  .ktw-agents__item[aria-hidden="true"], .ktw-hosts .ktw-agents__item[aria-hidden="true"] { display: none; }
+  .ktw-agents__viewport::before, .ktw-agents__viewport::after,
+  .ktw-hosts .ktw-agents__viewport::before, .ktw-hosts .ktw-agents__viewport::after { display: none; }
+}

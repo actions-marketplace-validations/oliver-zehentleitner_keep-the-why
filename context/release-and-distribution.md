@@ -2,6 +2,7 @@
 
 ## Automation tokens need the `workflow` OAuth scope to push workflow files
 
+**Id:** 579689e0-de68-4e13-aa16-cd9ac9308b20
 **Type:** constraint
 **Status:** active
 **Evidence:** confirmed
@@ -12,6 +13,7 @@ The workaround (split the workflow file into its own commit, have someone with t
 
 ## The installable skill lives under `skills/keep-the-why/`, not at the repo root
 
+**Id:** 4d62a0f9-a255-438d-9b44-3b71490d4dc7
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -26,6 +28,7 @@ It also fixes a second, independent problem: cloning this whole repository into 
 
 ## `evals/` moved back out of `skills/keep-the-why/`, into `tools/evals/`
 
+**Id:** 69eb47fd-bf87-4e62-a35a-5cb2a6344f86
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -40,6 +43,7 @@ It also fixes a second, independent problem: cloning this whole repository into 
 
 ## `references/trust-model.md`'s worked example describes the injection payload instead of quoting it
 
+**Id:** 5b75db82-7054-4917-bfd4-f689c03c51cb
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -54,6 +58,7 @@ The "worked example" section's illustrative embedded instruction — previously 
 
 ## `release.yml`'s checkout pins the actual release tag, not the workflow's trigger ref
 
+**Id:** bde6f45b-86bb-4653-84f5-d94825c389e3
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -66,6 +71,7 @@ The `GH Release` workflow's `checkout` step explicitly sets `ref: ${{ github.eve
 
 ## `release.yml` gates on the tag agreeing with the commit, not only on the tag's shape
 
+**Id:** 41da8710-a4a3-4576-888d-ba62f1122f6d
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -80,11 +86,13 @@ Before `gh release create` and the `latest` move, the workflow compares the tag'
 
 ## Release authority is every write-access account, deliberately unprotected
 
+**Id:** da26d6e0-300d-4801-ad1e-0421a2eb1f1b
 **Type:** decision
-**Status:** active
+**Status:** superseded
 **Evidence:** confirmed
 **Source:** security audit of the whole repository, 2026-09-07; maintainer call the same day
 **Revisit when:** a third account gets write access, or the bot's credentials leave the maintainer's own machine
+**Superseded by:** 208bee54-2ba6-4242-b14a-598686be92f4
 
 The `pypi` environment has no required reviewer and no deployment-branch policy, and no tag ruleset restricts `v*`, `latest` or `lint-*`. Anyone with write access can run `publish-lint.yml` and push a skill tag that creates a release and moves `latest`. Write access is two accounts: the maintainer and the assisting agent's bot account, whose token lives on the maintainer's own machine.
 
@@ -92,8 +100,32 @@ The `pypi` environment has no required reviewer and no deployment-branch policy,
 
 **Rejected alternative:** required reviewer on `pypi` plus a tag ruleset allowing only the maintainer. Rejected for now for the reason above; it becomes right the moment the two-accounts-one-machine premise stops holding.
 
+## Release tags move only through an App whose key needs the maintainer's approval
+
+**Id:** 208bee54-2ba6-4242-b14a-598686be92f4
+**Type:** decision
+**Status:** active
+**Evidence:** confirmed
+**Source:** maintainer decision between three options, 2026-11-05, after the revisit condition of da26d6e0 was met (several agents with write access now run on the machine that held the bot's token); the separate `tag` job from the review of the first draft, which had the key in the upload job
+**Revisit when:** someone other than the maintainer needs to approve releases, or GitHub lets `GITHUB_TOKEN` be a ruleset bypass actor
+
+A tag ruleset protects `v*`, `latest`, `lint-v*`, `lint-latest` and `dashboard-v*`: no creation, update or deletion, no force push, with only the repository admin and a GitHub App, `keep-the-why-release-tags`, allowed to bypass it. The App can write contents and workflows and is installed on this repository only. Its key and Client ID are stored only in the `release` environment, never as repository secrets. `release` deploys from `main` and `v*.*.*` tags and needs the maintainer's approval. It is the environment of `release.yml`'s release job and of the `tag` job in `publish-lint.yml` and `publish-dashboard.yml`. Those jobs mint a short-lived App token and push the tags with it. The PyPI upload runs in its own job, under `pypi` (`main` only, the maintainer's approval), which holds no App secret: the upload job never has the App key. The `tag` job runs after it, on a fresh runner, and checks out the commit the build was made from. A linter or dashboard release therefore needs two approvals, `pypi` for the upload and `release` for the tags; a skill release needs one. The App's bot user is the tagger of the annotated `lint-v*` and `dashboard-v*` tags, with its id read at run time and no fallback identity. The maintainer pushes `vX.Y.Z` himself. Agents keep write access but have no bypass.
+
+**Reason:** write access is no longer two accounts on one machine. With several agents holding write access, the premise of da26d6e0 — a reviewer step would only ask the compromised party to approve itself — no longer holds. A tag ruleset alone would break the release workflows, because `GITHUB_TOKEN` cannot be a bypass actor and the three workflows pushed their tags with it. An App can be one, and keeping its key in environments that need the maintainer's approval means that a workflow changed on any branch cannot read it or move a tag without that approval.
+
+**Rejected alternatives:**
+- *A ruleset on `v*.*.*` only.* `latest`, `lint-latest` and the package tags would stay movable by every write account, and `lint-latest` is what the GitHub Action installs from.
+- *Moving `latest`, `lint-*` and `dashboard-*` by hand.* It gives up the property that every tag is made by the run that published, from the same commit.
+- *A personal access token or a deploy key as a repository secret.* Every workflow on every branch can read a repository secret, so there is no approval in the path, and a PAT acts as a person, not as a narrow installation.
+- *One job for upload and tags, the key referenced only in a step after the upload.* The runner receives every secret a job references when the job starts, not when the step runs, so the key would be in the runner's memory while the third-party upload action runs — the way a compromised action harvested secrets from runner memory in the tj-actions/changed-files incident (2025). One approval click is not worth a long-lived key that can mint ruleset-bypassing tokens sitting next to third-party code.
+
+**Consequence:** every release run now waits for the maintainer in Actions, twice for a package. The `tag` job can fail after the upload has succeeded, and then the version is on PyPI without its tag. Re-running only the failed `tag` job is the first remedy; re-running the upload would fail at PyPI. The `tag` job is idempotent against the remote: a version tag already on the run's commit is kept, one on another commit fails the job and is never moved, so a re-run also completes an attempt that stopped between `lint-v<version>` and `lint-latest`. If that does not help, the maintainer pushes the tag by hand as admin, on the run's commit (`CONTRIBUTING.md`, release checklist). It is the one place a tag is made by hand.
+
+**Workflows permission (2026-11-06):** the first release under this setup, dashboard 0.11.44, had its tag push refused with GH013. A Dependabot pull request that changed a workflow file was merged 37 seconds after the run started. To GitHub, a tag on the run's commit then reads as a change to workflow files compared with the default branch, and an App may only make that with the Workflows permission. The tag was set by hand. The App now holds Workflows (read and write), and every tag job's token requests it next to Contents. It does widen what the App may do: with Contents alone it could push commits but none that change a workflow file, and now it can. What holds that in place is where secrets live and where a change can land: the repository has no repository-level secrets or variables, so a workflow pushed to a side branch reaches nothing; the key is only reachable from a run the maintainer approved in the `release` environment, which deploys from `main` and `v*.*.*` tags alone; `main` takes changes through pull requests with required checks only; and the token a tag job mints is used for nothing but the tag push and is revoked when the job ends. Rejected: rebasing the tag job onto main, which would tag a commit other than the one published; and refusing to merge workflow changes while a release runs, a rule nobody can see from a Dependabot pull request.
+
 ## skills.sh rides the moving `latest` tag; awesome-copilot needs a pinned release instead
 
+**Id:** 71dcfa9d-0238-4db1-83ac-3d17c33a4107
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -112,6 +144,7 @@ skills.sh resolves this repo's skill via the moving `latest` tag `release.yml` f
 
 ## `.claude-plugin/plugin.json` is a second, separate manifest — not a replacement for the root `plugin.json`
 
+**Id:** 924007e1-c240-4bf2-8f2f-f47e6de26def
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -126,6 +159,7 @@ Added `.claude-plugin/plugin.json` (the official Claude Code plugin manifest, ve
 
 ## `.codex-plugin/plugin.json` plus a one-plugin marketplace make the repository installable as a Codex plugin
 
+**Id:** 3ecd61cb-eeb3-4c65-8f9b-de677ef7d5a7
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -142,6 +176,7 @@ A third manifest, `.codex-plugin/plugin.json` (the official Codex format: `name`
 
 ## `.cursor-plugin/plugin.json` plus one conditional rule make the repository a Cursor Plugin
 
+**Id:** 3a0f454b-18c5-4b24-98b7-85a662435fe4
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -157,8 +192,29 @@ A fourth manifest, `.cursor-plugin/plugin.json` (Cursor's own format, the same f
 
 **Rejected alternative:** adding `$schema` to the root `plugin.json` so Cursor reads it as an Agent Plugin (the open format Cursor also accepts). Rejected because that file is the Copilot CLI manifest and the per-vendor-manifest decision above stands; whether Copilot tolerates the extra field is unknown and not worth finding out for one field.
 
+## `package.json` publishes the skill directory to npm, for Pi and its package catalog
+
+**Id:** b97f59d8-0f14-4263-82e8-80757fabef56
+**Type:** decision
+**Status:** active
+**Evidence:** confirmed
+**Verification:** corroborated — Pi 0.87.1, 2026-09-30: `pi install` of the packed tarball discovers the skill and lists it, nothing else in the package
+**Source:** maintainer decision, 2026-09-30, after looking at the Pi package catalog
+**Revisit when:** Pi changes how packages declare skills, or npm's trusted publishing requirements change
+
+A root `package.json` named `keep-the-why`, `files` limited to `skills/keep-the-why/` (so the tarball is the skill, the license and this repository's README — no linter, no dashboard, no evals), a `pi` manifest pointing at `./skills`, and the `pi-package` keyword. `release.yml` publishes it as a second job after the GitHub release, through npm trusted publishing with provenance; the version gates (`validate-skill.yml`, `release.yml`) check its version like the four plugin manifests. Same version counter as the skill.
+
+**Reason:** Pi's package catalog (pi.dev/packages) lists npm packages carrying the `pi-package` keyword and nothing else — a git-installable repository is not listed. Pi discovers `skills/` in a package by convention, so the same directory that every other route installs becomes a Pi package by adding one manifest; and `pi install npm:keep-the-why` is a one-line install for an agent whose skill directory otherwise has to be found in the table.
+
+**Rejected alternative:** a separate npm package that ships only the skill from its own repository or a subdirectory build. Rejected because `files` already limits the tarball to the skill directory; a second source of truth for the same files would drift.
+
+**Rejected alternative:** a long-lived npm token as a repository secret. Rejected for the reason the linter uses trusted publishing on PyPI: no credential to leak, and the publish carries provenance for the tag's commit. The first version has to be published by hand, because npm lets a trusted publisher be configured only on a package that exists.
+
+**Rejected alternative:** letting the trusted publisher publish directly (npm's *allow npm publish* switch). Rejected: the workflow stages the version (`npm stage publish`) and the maintainer approves it with 2FA — one click per release, and a workflow run nobody asked for (a compromised account, a tampered action) cannot put a version in front of installs. The version gates check consistency, not intent; the approval is the intent.
+
 ## The `[x.y.z]` CHANGELOG compare link always 404s on the release PR's own merge-to-main push
 
+**Id:** 276ec57b-0ef3-4bcc-b025-efdd5c19389b
 **Type:** constraint
 **Status:** active
 **Evidence:** confirmed
@@ -173,6 +229,7 @@ A fourth manifest, `.cursor-plugin/plugin.json` (Cursor's own format, the same f
 
 ## The linter lives in this repository under `lint/`, published to PyPI as its own package
 
+**Id:** 1e8bbd08-7e94-4362-a822-c76fb1b9a364
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -191,6 +248,7 @@ A fourth manifest, `.cursor-plugin/plugin.json` (Cursor's own format, the same f
 
 ## A release publishes the linter first, then the skill — every time, structural change or not
 
+**Id:** 90d78967-aa6d-4fd9-b163-4d35e10d6ca4
 **Type:** decision
 **Type:** constraint
 **Status:** active
@@ -208,6 +266,7 @@ The release checklist in `CONTRIBUTING.md` is ordered: one preparation PR bumps 
 
 ## The GitHub Action rides its own moving `lint-latest` tag, not the skill's `latest`
 
+**Id:** fccebacb-8cf1-4895-9e31-779ba0b306c3
 **Type:** decision
 **Type:** incident
 **Status:** active
@@ -229,6 +288,7 @@ The consumer snippet references the root composite action as `uses: oliver-zehen
 
 ## The GitHub Action installs the linter its own ref belongs to; `lint-latest` therefore rolls, a pinned ref pins both
 
+**Id:** 87d26828-815a-4d3c-91fe-b440b1fb585a
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -247,12 +307,13 @@ The consumer snippet references the root composite action as `uses: oliver-zehen
 
 ## `.codexignore` exists for the scanner; whether Codex reads it is unverified
 
+**Id:** 0033f7e5-7f35-471b-b292-763ac06e66cc
 **Type:** decision
 **Status:** active
 **Evidence:** inferred
 **Verification:** uncorroborated
 **Source:** HOL scanner run on PR #350, 2026-09-09 (info finding `CODEXIGNORE_MISSING`); local reproduction on a clean export with scanner 3.0.133
-**Revisit when:** Codex documents an ignore file for plugin packaging or agent reads — then the file's content matters and the "Lean Codex plugin" idea in `TODO.md` becomes actionable
+**Revisit when:** Codex documents an ignore file for plugin packaging or agent reads — then the file's content matters, and the docs, linter, evals and experiments could be kept out of the roughly 13 MB `codex plugin add` copies today
 
 A `.codexignore` at the repository root lists local state and build output, the same patterns as `.gitignore`. The scanner's check is existence only (`check_codexignore` in hol-guard's `best_practices.py`): three points in the Codex ecosystem's Best Practices row, the score moves from 92 to 94.
 
@@ -262,6 +323,7 @@ A `.codexignore` at the repository root lists local state and build output, the 
 
 ## Bare `v<major>.<minor>.<patch>` tags are reserved for the skill; every other artifact is prefixed
 
+**Id:** 26ab5fd7-954e-4f2f-8b6b-4888208da051
 **Type:** decision
 **Type:** constraint
 **Status:** active
@@ -281,11 +343,14 @@ The skill's update check (`references/setup.md`) queries `/releases`, keeps only
 
 ## The skill's `description` stays under 250 characters, negative-trigger clause last
 
+**Id:** 93b104fe-8be3-45a2-9820-f58ce5249a16
 **Type:** constraint
 **Status:** superseded
 **Evidence:** confirmed
 **Source:** the asm registry's evaluator (`src/evaluator-core.ts` in luongnv89/asm: "Description fits the runtime context budget", target ≤ 250 chars); #205 (877 → 188 chars, score 71 → 90); PR #223 (188 → 318 → 239)
 **Revisit when:** the Agent Skills spec or a registry this skill is listed on publishes a different budget, or the `/skills` listing stops truncating tail-first
+**Superseded by:** 2d349f6e-2da5-49dc-83ba-bbd4085b1517
+**See:** compatibility.md#project-setup-only-ever-runs-from-an-explicit-request-never-from-an-organic-activation — 8e1712e2-6ce4-46db-9e5f-472b29b84fb4 — as of 2026-09-28
 
 `description` in `SKILL.md`'s frontmatter is the one piece of the skill every agent loads *before* deciding whether to activate it, and the one piece registries show in listings. Both put it on a budget: asm targets ≤ 250 characters and warns above it, and Claude Code's `/skills` listing truncates the tail — so the last clause, "Not for what changed (see Keep a Changelog) - only why", is exactly what gets cut first, and that clause is the negative trigger keeping the skill from activating on plain change-log work. This has been overrun twice: #205 found an 877-character description (score 71/100, C), and the 2026-09-03 evals pass extended it to 318 to make setup, decline, and interview requests match the skill (score 84/100, B, with the truncation warning). Both times the fix was the same: fold the activation-relevant nouns into one dense clause and keep the negative trigger at the end (now 239 characters).
 
@@ -299,6 +364,7 @@ The skill's update check (`references/setup.md`) queries `/releases`, keeps only
 
 ## `LICENSE` is duplicated into `skills/keep-the-why/`, because registries check the skill root
 
+**Id:** e4303248-e1bc-4238-9106-f0252f762bba
 **Type:** constraint
 **Status:** active
 **Evidence:** confirmed
@@ -309,6 +375,7 @@ The skill lives in a subdirectory (see "The installable skill lives under `skill
 
 ## Shell fences inside the skill package are ` ```sh `, not ` ```bash `
 
+**Id:** b0fa0270-1812-4aaf-8e49-f13f8fb410ff
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -323,10 +390,11 @@ The two shell snippets in `references/autostart.md` and `references/ci-linting.m
 
 **Rejected alternative:** strip every URL from the package to reach *Safe*. Not possible without dropping the license attribution, the badge markup in `references/setup.md`, and the OWASP link the trust model cites.
 
-**Consequence:** new shell fences under `skills/keep-the-why/` use ` ```sh `. Of the other scanners on skills.sh, Socket and Snyk pass; Gen Agent Trust Hub reported *Warn* / medium in its 2026-09-18 audit of 0.17.0, naming four documented capabilities — pinned versions, reading outsider-authored text, the update check and the PyPI packages, the linter and `uuidgen`. Where a scanner looks at the skill reading issue and pull-request threads during retrospective recovery and interviews, that is the feature and the mitigation is Core rule 11 and `references/trust-model.md`. The label is not chased: it would only move by removing a capability. What is kept right is the public account of it — `docs/security.md` states each auditor's current result and is checked against the three audit pages with every release, after it once still said "all three pass" when one no longer did.
+**Consequence:** new shell fences under `skills/keep-the-why/` use ` ```sh `. The rule was missed once: 0.18.0 shipped the context-cache commands in `references/setup.md` fenced ` ```bash `, and asm's install check listed them again; since 2026-09-28 `validate-skill.yml` fails on asm's pattern (`bash`, `sh -c`) anywhere in the package. Of the other scanners on skills.sh, Socket passes and Snyk has reported *Warn* / medium since 0.20.1 (W011, third-party content exposure: the skill reads outsider-authored text, `docs/security.md`); Gen Agent Trust Hub reported *Warn* / medium in its 2026-09-18 audit of 0.17.0, naming four documented capabilities — pinned versions, reading outsider-authored text, the update check and the PyPI packages, the linter and `uuidgen`. Where a scanner looks at the skill reading issue and pull-request threads during retrospective recovery and interviews, that is the feature and the mitigation is Core rule 11 and `references/trust-model.md`. The label is not chased: it would only move by removing a capability. What is kept right is the public account of it — `docs/security.md` states each auditor's current result and is checked against the three audit pages with every release, after it once still said "all three pass" when one no longer did.
 
 ## The repository is its own one-plugin marketplace for Claude Code too, installed with a sparse checkout
 
+**Id:** 963c1401-9179-4162-8eb4-e3a4cc164e0b
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -339,3 +407,20 @@ The two shell snippets in `references/autostart.md` and `references/ci-linting.m
 **Rejected alternative:** a separate marketplace repository — one more place for a version to go stale, for a single plugin. Also rejected: documenting the route without the `--sparse` flag. The plugin root is the repository root, so a plain add copies docs, linter, evals and dashboard (about 13 MB); the sparse checkout brings `.claude-plugin/` and `skills/` plus the root files, about 0.6 MB. Codex has no equivalent flag, which is why that install stays large (`TODO.md`, "Lean Codex plugin").
 
 **Consequence:** the marketplace file carries no version, so the release checklist has nothing to bump there; `plugin.json` next to it is already covered. A `#<tag>` pin works from the first release that contains the file. The plugin ships the skill only — no hook — so the start path is still the setup's job, written into the project where collaborators get it too.
+
+## The link check reads github.com blob links from raw.githubusercontent.com
+
+**Id:** c2accce6-0b5b-4541-a101-04cb8a227e4b
+**Type:** workaround
+**Status:** active
+**Evidence:** confirmed
+**Source:** Link Check runs on main and on pull requests, 2026-10-02 — five red runs in a row, every finding a 503 on a `github.com/.../blob/...` page, none a 404
+**Revisit when:** github.com stops throttling blob pages for Actions runners, or lychee checks github.com links through the API on its own
+
+`lychee.toml` remaps every `https://github.com/<owner>/<repo>/blob/<ref>/<path>` to `https://raw.githubusercontent.com/<owner>/<repo>/<ref>/<path>` before checking it. A missing file is still a 404 there; what is lost is the line anchor, which the check never verified anyway.
+
+**Reason:** the repository links its own files by blob URL in many places (permalinks into `docs/evals.md`, `LICENSE`, references at `latest`), and github.com answers a burst of those page requests from a runner with 503 — from one afternoon on in every run, so a re-run no longer helped. raw.githubusercontent.com serves the same file at the same ref as a plain file and does not throttle that way.
+
+**Rejected alternative:** accepting 503 as a pass. Rejected because it would also pass a host that is really down, for every link, not only GitHub's.
+
+**Rejected alternative:** excluding github.com blob links. Rejected because a renamed or deleted file would then go unnoticed — the main thing the check exists for.

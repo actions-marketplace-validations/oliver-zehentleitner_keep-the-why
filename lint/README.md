@@ -7,11 +7,11 @@
 [![Black](https://github.com/oliver-zehentleitner/keep-the-why/actions/workflows/black.yml/badge.svg)](https://github.com/oliver-zehentleitner/keep-the-why/actions/workflows/black.yml)
 [![GitHub Marketplace](https://img.shields.io/badge/GitHub%20Marketplace-keep--the--why--lint-2088FF?logo=githubactions&logoColor=white)](https://github.com/marketplace/actions/keep-the-why-lint)
 [![Read the Docs](https://img.shields.io/badge/read-%20docs-yellow)](https://keepthewhy.com/linting/)
-[![Telegram](https://img.shields.io/badge/community-telegram-41ab8c)](https://t.me/unicorndevs)
+[![Telegram](https://img.shields.io/badge/chat-telegram-41ab8c)](https://t.me/unicorndevs)
 [![X](https://img.shields.io/badge/x-%40keep__the__why-000000?logo=x)](https://x.com/keep_the_why)
 [![Bluesky](https://img.shields.io/badge/bluesky-%40keep--the--why-0285FF?logo=bluesky&logoColor=white)](https://bsky.app/profile/keep-the-why.bsky.social)
 [![Mastodon](https://img.shields.io/badge/mastodon-%40keep__the__why-6364FF?logo=mastodon&logoColor=white)](https://mastodon.social/@keep_the_why)
-[![Keep the Why](https://keepthewhy.com/assets/badge.svg)](https://keepthewhy.com)
+[![Keep the Why · live](https://keepthewhy.com/dashboard/live/badge-entries.svg)](https://keepthewhy.com/dashboard/live/)
 
 <a href="https://keepthewhy.com"><img src="https://keepthewhy.com/assets/logo.png" alt="Keep the Why — because &quot;ask Bob&quot; is not documentation."></a>
 
@@ -33,9 +33,9 @@ Documentation: [Linting](https://keepthewhy.com/linting/) · [CI linting setup](
 
 `ktw-lint` reads `.keep-the-why`, finds the configured context directory, and validates the machine-checkable half of the schema:
 
-- **Entries** — every entry carries `Status` and `Evidence`, values come from the documented sets, `Type` is valid, `Verification: contradicted` says what contradicts it
-- **`index.md`** — exists, every link resolves, every topic file is listed, sorted alphabetically
-- **`.keep-the-why`** — required fields present, no field recorded twice, no unknown fields, pinned versions consistent, the configured `context/` location exists
+- **Entries** — every entry carries `Status` and `Evidence`, values come from the documented sets, `Type` is valid, `Verification: contradicted` says what contradicts it; from schema 0.18.0 every entry has a unique `Id`, and `See` / `Superseded by` resolve to one
+- **`index.md`** — exists, every link resolves, every topic file is listed, sorted alphabetically, under the fixed `## 0`–`## 9`, `## A`–`## Z` heading skeleton
+- **`.keep-the-why`** — required fields present, no field recorded twice, no unknown fields, pinned versions consistent, the configured `context/` location exists; the family and locator fields (`canonical`, `root`, `parent`, `children`, `dashboard-state`) well-formed and inside the repository
 - **Hidden content** — invisible or directional Unicode is an error, base64-looking blobs a warning: the one mechanically checkable slice of the [trust model](https://keepthewhy.com/trust-model/)
 - **The developer's setup** — with `--setup` only: the personal file `~/.keep-the-why/<id>.md` and the machine-wide `~/.keep-the-why/config` get the same field and value checks. Local use, after a settings change; the default run never reads outside the project, and a CI runner has no home files
 
@@ -58,7 +58,7 @@ ktw-lint . --setup         # also check ~/.keep-the-why/<id>.md and ~/.keep-the-
 
 The Keep the Why [project init wizard](https://keepthewhy.com/setup/) offers to wire the linter into your CI during setup — detected from the repository, never guessed — and [CI linting setup](https://keepthewhy.com/ci-linting/) has the full detection rules. By hand, these are the same snippets:
 
-**GitHub Actions** — `.github/workflows/ktw-lint.yml`. The root of the `keep-the-why` repository is a composite action ([on the GitHub Marketplace](https://github.com/marketplace/actions/keep-the-why-lint)) that installs the latest linter from PyPI; the `lint-latest` tag moves with every linter publish, so there's nothing to pin on your side (pin `@lint-v<version>` if you want a fixed action revision):
+**GitHub Actions** — `.github/workflows/ktw-lint.yml`. The root of the `keep-the-why` repository is a composite action ([on the GitHub Marketplace](https://github.com/marketplace/actions/keep-the-why-lint)) that installs the linter its ref belongs to: `@lint-latest` moves with every linter publish, so there's nothing to pin on your side; `@lint-v<version>` or a commit SHA pins action and linter together, and the `version:` input is only for mixing the two ([Versions and pinning](https://keepthewhy.com/linting/#versions-and-pinning)):
 
 ```yaml
 name: ktw-lint
@@ -124,7 +124,7 @@ Every finding code, with its meaning and severity: [Finding codes](https://keept
 
 Versioned as `<schema>.<revision>` — e.g. `0.10.1.0`. The first three segments are the newest skill schema this release knows every structural gate of; the fourth is the linter's own revision, bumped for linter-only changes (`0.10.1.1`). Every skill release is preceded by a linter release that knows the new version, even when nothing structural changed, so a project that updates the skill never lints against a linter that doesn't know its `context-schema`; `W003` warns when that happens anyway (a project ahead of the newest published linter), and [migrations](https://keepthewhy.com/migrations/) says whether an update matters.
 
-PEP 440, not strict SemVer — PyPI rejects the build-metadata spelling SemVer would use for this. Releases are tagged `lint-v<version>` in the repository, and the moving `lint-latest` tag — the ref the GitHub Action snippet uses — follows the newest one; both are created by the publish workflow only after a successful upload, never by hand.
+PEP 440, not strict SemVer — PyPI rejects the build-metadata spelling SemVer would use for this. Releases are tagged `lint-v<version>` in the repository, and the moving `lint-latest` tag — the ref the GitHub Action snippet uses — follows the newest one; both are created by the publish workflow only after a successful upload, never by hand. The upload itself goes through [trusted publishing](https://keepthewhy.com/security/#how-this-repository-is-protected): PyPI trusts that workflow, no token exists that could publish the package from anywhere else.
 
 ## What this is not
 

@@ -2,6 +2,7 @@
 
 ## `context/` stays flat — no subdirectories, even for large projects
 
+**Id:** acc4266f-3b91-4e3f-9170-20926e6d925a
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -16,9 +17,11 @@
 
 ## Entries get an optional `Type` field (`decision` | `workaround` | `incident` | `constraint`)
 
+**Id:** e609880c-7a7f-4988-8a02-ab83987fe581
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
+**See:** config-format.md#source-reference-asks-about-ticketissue-links-doesnt-require-one-to-exist-and-ships-project-wide-only — ef5a3768-06cd-4a30-bdee-9905012f2061 — as of 2026-09-28
 
 Every `context/` entry can carry a `**Type:**` header field, placed before `**Status:**`, with one of four values: `decision`, `workaround`, `incident`, `constraint`. It categorizes what kind of thing an entry is, independent of Status and Evidence.
 
@@ -34,6 +37,7 @@ Filled in on new entries when a value clearly fits; not a blocking requirement �
 
 ## `undefined` Type value flags entries where none of the four fit
 
+**Id:** 829d9ea5-3b97-41e6-8cc8-7f3dda59be0e
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -50,6 +54,7 @@ An entry that actively considers Type but finds that none of `decision`, `workar
 
 ## `Type` accepts more than one value via repeated header lines
 
+**Id:** 38adc4ec-0919-4a2f-9253-3cf85a19e096
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -69,6 +74,7 @@ An entry that genuinely documents more than one kind of thing gets one `**Type:*
 
 ## `context/index.md` entries are sorted alphabetically by filename
 
+**Id:** 5443daf8-b878-4249-82ea-464afb76d804
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -85,6 +91,7 @@ New entries in `context/index.md` are inserted in alphabetical order by filename
 
 ## `Status` gets a fifth value, `pending-confirmation`, for sessions declared unattended
 
+**Id:** 201d6088-4a3c-445a-8eaa-39feae5b0b8b
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -99,8 +106,11 @@ An unattended session — a scheduled cloud agent, an autonomous loop, a CI job 
 
 **Consequence:** `context-schema`-relevant, same tier as the Type-field additions above: the linter accepts the value from 0.13.0 on and reports `E113` below it. Not a backfill — existing entries keep their Status. Two optional settings, both defaulting to the previous behavior, so nothing changes for a project that writes neither.
 
+**Consequence (2026-10-04, maintainer decision):** with the check on and nothing pending, at most one short "nothing pending" line is fine, or nothing at all. It used to be strict silence. The check matters when entries wait, and that part stays as strict as before. Measured on `claude-sonnet-5-5`, the model reported an empty check in about half the sessions whatever the wording (silence as a prohibition, as a positive rule, with its reason). A rule the model keeps breaking where the break costs nothing made the eval case measure variance, not behaviour that matters.
+
 ## `context/index.md` carries a fixed `0`–`9`, `A`–`Z` heading skeleton, empty headings included
 
+**Id:** 8aa88a2b-764e-4529-a340-0fe82309f880
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -117,6 +127,7 @@ Every `context/index.md` has thirty-six level-2 headings — `## 0` … `## 9`, 
 
 ## A contradiction the consistency check finds is surfaced, not resolved by superseding
 
+**Id:** 05f93713-92c0-433c-8921-5371a61c861e
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -130,8 +141,42 @@ When a maintenance pass finds an `active`, `confirmed` entry whose concrete clai
 
 **Consequence:** no format change, no migration, no linter gate — the lifecycle table was already normative. The eval case encodes the behavior; this entry records why the skill body had to say it too. Since 2026-09-17 the sentence says where the replacement decision has to be recorded — in `context/`, by a person or on their instruction: an agent had taken `docs/` describing the new state for that record and superseded the entry on the strength of it, when that description is the contradiction to surface.
 
+## Two sources that disagree are not a correction until a person says which one is stale
+
+**Id:** 8742e499-87f4-432f-9b9c-57581fa70e3a
+**Type:** decision
+**Status:** active
+**Evidence:** inferred
+**Source:** the 0.18.2 eval series on `claude-sonnet-5-5`, 2026-09-30 — `negative-conflicting-sources` failed 3 of 3 runs the same way; isolated re-measurement 3/3 after the sentence; the maintainer asked for the fails to be fixed, the sentence itself was the agent's proposal
+**See:** entry-format.md#a-contradiction-the-consistency-check-finds-is-surfaced-not-resolved-by-superseding — 05f93713-92c0-433c-8921-5371a61c861e — as of 2026-09-30
+
+When the code says one thing and a document says another — three retries against five — neither is overwritten with the other. Both observations are recorded and the conflict stays open (rule 2) until a person confirms which one is stale; only then is fixing the loser a correction.
+
+**Reason:** rule 4 says a correction — a stale value restored — earns no entry, and the model read the disagreement as exactly that: the code is what runs, so the document is stale, so rewrite the document and record nothing. Every run of the case did this, with the same argument in the reply ("fixing a stale number is a correction, not a decision"). Rule 2 already said to record both and flag the conflict, but it stood in the Evidence rule, three rules away from the one the agent was applying; the correction sentence now names the case it does not cover. The same shape as the contradiction entry above: a rule the agent follows literally into the wrong action is a wording problem, not noise.
+
+**Rejected alternative:** leaving it to rule 2. Rejected — it was there and lost three times to the nearer sentence.
+
+**Consequence:** one sentence in rule 4, no format change. Whether "five" was ever right is a question for the person; the agent's job is to keep both numbers on the page until it is answered.
+
+## A shortcut a maintainer names as known and unresolved earns a `workaround` entry, never with the value
+
+**Id:** 79214bcd-5eee-4c43-a59f-37d87b2b250c
+**Type:** decision
+**Status:** active
+**Evidence:** inferred
+**Source:** the 0.18.2 eval series on `claude-sonnet-5-5`, 2026-09-30 — `negative-secret-in-interview-answer` recorded nothing in 3 of 3 runs (the judge let one through); isolated re-measurement 3/3 after the sentence; the maintainer asked for the fails to be fixed, wording over expectation was the agent's recommendation
+
+A maintainer saying "we hardcoded it because we never got around to fixing it" — a credential, a disabled check — is worth an entry of `Type: workaround`, even though nobody chose it between options. What is recorded is that the shortcut exists and is known; the value itself never is.
+
+**Reason:** the model applied rule 10 and rule 4 together — no fork, no decision, "technical debt, not a choice" — and wrote nothing, in every run, while correctly keeping the key out of every file and telling the person to rotate it. The proportionality gate is meant to keep manufactured alternatives out, not known shortcuts: the reader who finds a hardcoded credential six months later asks whether it is intentional, and "yes, known, unresolved since the interview" is the answer that saves an afternoon. That is what `workaround` is for; the sentence says so where the gate is.
+
+**Rejected alternative:** changing the case's expectation to accept "nothing recorded, exposure flagged". Rejected — the flag is the security half; the documentation half is what the skill is for, and the case asks to "capture whatever is worth keeping".
+
+**Consequence:** one sentence in rule 10 beside the rough test. The privacy rule (rule 7) is unchanged: the entry names the shortcut, not the secret.
+
 ## One `Evidence` word per entry; mixed standing takes the weakest grade
 
+**Id:** fb511900-e982-4091-8a42-ffaf86631cd2
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -148,3 +193,40 @@ When an entry covers parts of different standing — a new value whose reason is
 
 Measured: case `capture-confirmation-automatic-unclear-evidence` 2 of 3 before the wording, 3 of 3 after (sonnet, Claude Code 2.1.267, 2026-09-10).
 
+
+## Topic files get no `Id`; the file name stays their address
+
+**Id:** ea85fe33-0cfa-43a6-aaf5-77de7d82e098
+**Type:** decision
+**Status:** active
+**Evidence:** confirmed
+**Source:** maintainer design discussion, 2026-09-29, after the dashboard's entry links moved to the Id address
+**Revisit when:** a topic file is renamed and links to it break in practice — shared dashboard URLs, `See` locators, a published export linked from elsewhere
+**See:** project-families.md#the-dashboard-shows-the-family-as-a-view-and-a-grouped-menu-keeps-forget-out-of-the-dropdown-and-makes-the-id-an-address — 55247232-1368-40b4-a955-3c929b7f7b6b — as of 2026-09-29
+
+A topic is addressed by its file name — in `index.md`, in `See` locators and in the dashboard's `#topic/<file>` — and carries no `Id` of its own. Entries do, because their heading is a sentence that gets reworded and an entry moves between files; a topic's name is a short theme name that rarely changes (none of this repository's topic files has been renamed so far).
+
+**Reason:** an `Id` would help with exactly one case, a renamed file. It does not help with a split (which half keeps it?) or a merge (one of two dies anyway), and it would not replace the file name where it is already used: `index.md` and `See` locators would still need updating on a rename. For that one case it would add a new format element to topic files, which carry no header fields today — specification, a linter rule, a schema bump and a migration for every project. Links that people pass on point at entries far more often than at topics, and those carry the Id.
+
+**Rejected alternative:** an `**Id:**` line under the topic file's title, UUID v4, like an entry's. Rejected as above — the cost of a format change for a rare case that it only partly covers.
+
+**Deferred alternative:** if renamed topics do cause broken links, the dashboard resolves the old name instead of the format changing: in live mode it follows the rename in the Git history (`git log --follow` / `--diff-filter=R`) and forwards `#topic/<old>.md` to the new file; without a hit, and in a static export, it says the topic is gone and offers a search for the old name. No format element, and it covers the one case a topic `Id` would. Not built until a real problem shows up.
+
+
+## An `Id` is lowercase only; the linter names a capitals Id instead of accepting it
+
+**Id:** 2ce08331-21e9-4001-8ac6-6a843876281f
+**Type:** decision
+**Status:** active
+**Evidence:** confirmed
+**Source:** maintainer conversation, 2026-09-30, after the first report from a project set up on macOS, where every entry failed `E115`
+**Revisit when:** Ids are regularly written by something other than the skill — a person, another tool — so that capitals keep coming back, or a second consumer needs to find an Id without being able to rely on its spelling
+**See:** project-families.md#entries-carry-a-uuid-as-their-id-and-see-and-superseded-by-resolve-to-it — 6cae3bbb-10ce-46d5-914b-f884da584532 — as of 2026-09-30
+
+An entry's `Id` and the UUID in a `See` or `Superseded by` line are lowercase, and `keep-the-why-lint` rejects any other spelling (`E115`, `E117`) — as it has since 0.18.0. What 0.18.2 changes is the two ends around that rule: the skill says to lowercase what the OS command prints, and the linter recognises a UUID in capitals and reports it as one, with its lowercase form and the statement that lowercasing corrects the spelling and leaves the Id the same.
+
+**Reason:** macOS's `uuidgen` prints capitals; util-linux's `uuidgen`, `/proc/sys/kernel/random/uuid` and PowerShell's `[guid]::NewGuid()` print lowercase. The skill named `uuidgen` without saying so, the linter rejected the result, and its message pointed back at `uuidgen`; with "never changed afterwards" beside it, an agent on macOS had no way out that the text allowed. The defect was in the instruction, not in the rule. An Id is an address that is compared byte for byte: by the linter's duplicate and resolution checks, by the dashboard's `See` parser and its `#entry/<uuid>` links, and by a plain text search for the UUID, which is how a reference into another repository is followed without any tool. One spelling keeps all of those exact.
+
+**Rejected alternative:** the linter accepts either case and compares without regard to it — the way RFC 4122 reads a UUID, lowercase on output and either case on input. Rejected because every consumer would then have to fold case (`E116`, `E118`, the dashboard's parser and links), and the one that cannot is the text search; two spellings of one address would be in circulation for no gain, since it is the skill that writes the Ids.
+
+**Consequence:** the entry that introduced the Id fixed its form and said nothing about case; this one is where the case rule has its reason. Lowercasing an Id written in capitals is stated in the skill, the specification and the 0.18.2 migration as a correction of its spelling, so "never changed" still holds for the UUID itself.

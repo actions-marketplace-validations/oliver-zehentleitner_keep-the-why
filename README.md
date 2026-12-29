@@ -1,7 +1,9 @@
 [![GitHub Release](https://img.shields.io/github/v/release/oliver-zehentleitner/keep-the-why?filter=v*&sort=semver&label=github)](https://github.com/oliver-zehentleitner/keep-the-why/releases)
+[![npm keep-the-why](https://img.shields.io/npm/v/keep-the-why.svg?label=npm%20keep-the-why)](https://www.npmjs.com/package/keep-the-why)
 [![PyPI](https://img.shields.io/pypi/v/keep-the-why-lint.svg?label=pypi%20keep-the-why-lint)](https://pypi.org/project/keep-the-why-lint/)
 [![PyPI](https://img.shields.io/pypi/v/keep-the-why-dashboard.svg?label=pypi%20keep-the-why-dashboard)](https://pypi.org/project/keep-the-why-dashboard/)
 [![License](https://img.shields.io/github/license/oliver-zehentleitner/keep-the-why.svg?color=blue)](https://keepthewhy.com/license/)
+[![GitHub Marketplace](https://img.shields.io/badge/GitHub%20Marketplace-keep--the--why--lint-2088FF?logo=githubactions&logoColor=white)](https://github.com/marketplace/actions/keep-the-why-lint)
 [![Validate Skill](https://github.com/oliver-zehentleitner/keep-the-why/actions/workflows/validate-skill.yml/badge.svg)](https://github.com/oliver-zehentleitner/keep-the-why/actions/workflows/validate-skill.yml)
 [![ktw-lint](https://github.com/oliver-zehentleitner/keep-the-why/actions/workflows/ktw-lint.yml/badge.svg)](https://github.com/oliver-zehentleitner/keep-the-why/actions/workflows/ktw-lint.yml)
 [![keep-the-why-lint (package)](https://github.com/oliver-zehentleitner/keep-the-why/actions/workflows/lint-package.yml/badge.svg)](https://github.com/oliver-zehentleitner/keep-the-why/actions/workflows/lint-package.yml)
@@ -10,13 +12,12 @@
 [![Security: SkillsLLM](https://skillsllm.com/security-check/badge.svg?owner=oliver-zehentleitner&repo=keep-the-why)](https://skillsllm.com/security-check/IPmNycVdbOyq)
 [![HOL scanner](https://github.com/oliver-zehentleitner/keep-the-why/actions/workflows/hol-scanner.yml/badge.svg)](https://github.com/oliver-zehentleitner/keep-the-why/actions/workflows/hol-scanner.yml)
 [![HOL Guard](https://img.shields.io/endpoint?url=https%3A%2F%2Fhol.org%2Fapi%2Fregistry%2Fbadges%2Fplugin%3Fslug%3Doliver-zehentleitner%252Fkeep-the-why%26metric%3Dtrust)](https://hol.org/registry/plugins/oliver-zehentleitner%2Fkeep-the-why)
-[![GitHub Marketplace](https://img.shields.io/badge/GitHub%20Marketplace-keep--the--why--lint-2088FF?logo=githubactions&logoColor=white)](https://github.com/marketplace/actions/keep-the-why-lint)
-[![Read the Docs](https://img.shields.io/badge/read-%20docs-yellow)](https://keepthewhy.com/)
-[![Telegram](https://img.shields.io/badge/community-telegram-41ab8c)](https://t.me/unicorndevs)
+[![Telegram](https://img.shields.io/badge/chat-telegram-41ab8c)](https://t.me/unicorndevs/4499)
 [![X](https://img.shields.io/badge/x-%40keep__the__why-000000?logo=x)](https://x.com/keep_the_why)
 [![Bluesky](https://img.shields.io/badge/bluesky-%40keep--the--why-0285FF?logo=bluesky&logoColor=white)](https://bsky.app/profile/keep-the-why.bsky.social)
 [![Mastodon](https://img.shields.io/badge/mastodon-%40keep__the__why-6364FF?logo=mastodon&logoColor=white)](https://mastodon.social/@keep_the_why)
-[![Keep the Why](https://keepthewhy.com/assets/badge.svg)](https://keepthewhy.com)
+[![Keep the Why · live](https://keepthewhy.com/dashboard/live/badge-entries.svg)](https://keepthewhy.com/dashboard/live/)
+[![maity](https://maity.team/badge/oliver-zehentleitner/keepthewhy.svg)](https://maity.team/oliver-zehentleitner/keepthewhy/overview)
 
 <a href="https://keepthewhy.com"><img src="https://keepthewhy.com/assets/logo.png" alt="Keep the Why — because &quot;ask Bob&quot; is not documentation."></a>
 
@@ -25,18 +26,20 @@
 Keep a Changelog records what changed. Keep the Why preserves why it changed.
 
 <!-- ktw-intro:start -->
-**Keep the Why** is the why layer of [repo-native project memory](https://oliver-zehentleitner.github.io/repo-native-project-memory/): your repository already holds what the project is, how it works and what changed; this is the agent skill, and the file convention it maintains, that preserve the one thing it was missing — the reasoning behind a codebase — architecture decisions, rejected alternatives, workarounds, incident learnings, operational constraints that the code alone can't explain — in the repo. That memory is plain Markdown in `context/`, committed with the code, so Git already provides the storage, the history and the distribution: it travels with every clone, branch and fork, and a pull request shows the reasoning diff beside the code diff. It captures that reasoning as a byproduct of working with your agent, so every later session can use it. Your agent, and every other agent that works in the repository, understands not just the code but everything around it: why it is the way it is, what was tried and rejected, which constraints the source doesn't show. So does the next person. Onboarding gets faster, legacy projects become tractable again. It works continuously as you develop, where the reasoning comes for free.
+**Keep the Why** is the why layer of [repo-native project memory](https://oliver-zehentleitner.github.io/repo-native-project-memory/): your repository already holds what the project is, how it works and what changed; this is the agent skill, and the file convention it maintains, that preserve the one thing it was missing — [the reasoning behind a codebase](https://keepthewhy.com/dashboard/live/#thoughts) — architecture decisions, rejected alternatives, workarounds, incident learnings, operational constraints that the code alone can't explain — in the repo. That memory is plain Markdown in `context/`, committed with the code, so Git already provides the storage, the history and the distribution: it travels with every clone, branch and fork, and a pull request shows the reasoning diff beside the code diff. It captures that reasoning as a byproduct of working with your agent, so every later session can use it. Your agent, and every other agent that works in the repository, understands not just the code but everything around it: why it is the way it is, what was tried and rejected, which constraints the source doesn't show. So does the next person. Onboarding gets faster, legacy projects become tractable again. It works continuously as you develop, where the reasoning comes for free.
 
 It pays off most where re-debated decisions, forgotten workarounds and departed knowledge cost the most: maintainers and teams running coding agents on long-lived codebases. Starting on an existing repository works too, within limits — history, issues and code give back only part of the why, a maintainer has to fill in the rest, and that takes real effort. It is never too late to begin, though.
 <!-- ktw-intro:end -->
 
-**The payoff, made concrete:** a new hire, or an AI agent that's never touched the codebase before, doesn't have to track down whoever wrote the original code — and doesn't just repeat what was already tried and rejected. The same context makes changes safer across the board — no more guessing whether an odd piece of code is a [Chesterton's Fence](https://en.wikipedia.org/wiki/Wikipedia:Chesterton%27s_fence) worth keeping or just cruft nobody got around to removing — turning a legacy project back into something tractable instead of a black box only one person ever understood. "Ask Bob" stops being the fallback.
+**The payoff, made concrete:** a new hire, or an AI agent that's never touched the codebase before, doesn't have to track down whoever wrote the original code — and doesn't just repeat what was already tried and rejected. That part is measured: twenty fresh agent sessions, the same codebase, the same request to simplify a retry wrapper. Without a recorded reason, seven of ten offered the already-rejected simplification again; with one `context/` entry, all ten found it and none did ([the experiment](https://blog.technopathy.club/what-happens-when-a-coding-agent-forgets-why-a-change-was-rejected), [transcripts and grades](https://github.com/oliver-zehentleitner/keep-the-why/tree/main/experiments/rejected-change)). Every wrong turn the agent doesn't take is work nobody has to do and undo — it saves time, money in tokens, and nerves. The same context makes changes safer across the board — no more guessing whether an odd piece of code is a [Chesterton's Fence](https://en.wikipedia.org/wiki/Wikipedia:Chesterton%27s_fence) worth keeping or just cruft nobody got around to removing — turning a legacy project back into something tractable instead of a black box only one person ever understood. "Ask Bob" stops being the fallback.
 
 Documentation is normally extra work that happens after the code is done — reload the reasoning from memory, write it down again, file it somewhere else: a wiki, an ADR, a PR description nobody reopens. That's exactly why it so often doesn't happen. When an agent is already how you work — deciding, weighing trade-offs, explaining itself in the same conversation that produces the change — the reasoning shows up for free, as a byproduct of that conversation, not separate effort. Keep the Why's actual job is narrower than it sounds: don't let that reasoning get thrown away.
 
 <!-- ktw-tested-with:start -->
 **Tested with:** Claude Code, opencode, Pi, Hermes, and more — see the [full eval suite](https://keepthewhy.com/evals/) and the [agent × model matrix](https://keepthewhy.com/agent-matrix/) for what's actually been run against what, and how.
 <!-- ktw-tested-with:end -->
+
+**Installable [with one command](#install) on Claude Code, Codex, GitHub Copilot, Cursor, OpenClaw, Hermes Agent, Cline, OpenCode, Pi, Antigravity and 60+ more agents.**
 
 Website: [https://keepthewhy.com](https://keepthewhy.com/) · [llms.txt](https://keepthewhy.com/llms.txt) for AI agents/assistants looking up this project
 
@@ -64,19 +67,35 @@ Keep the Why's agent skill is `SKILL.md`-based — an open, cross-agent format (
 3. **Knowledge-transfer interview** — before a maintainer's knowledge becomes unavailable (leaving, retiring, changing teams), the agent analyzes the codebase first, then either asks targeted questions about exactly what the code couldn't explain, or — for someone whose knowledge is broad and tacit after many years on one system — just listens while they narrate freely and extracts the rationale from that instead.
 4. **Maintenance** — existing rationale docs get kept current: contradictions resolved, superseded entries marked, oversized files split.
 
-**What you do: install it — [one command](#install), for any of 70+ agents — say "set up Keep the Why here" once per project, and answer the setup — "defaults" is a complete answer. Then work as usual.** The defaults are the fully integrated setup: capture is `proactive`, the agent writes when the reasoning is clear and asks only when it is genuinely unsure, and the project carries its own start path, so every later session in that directory loads the skill by itself. You never have to tell it what to write down, and a project that was set up once stays set up: the start path is committed with it, so everyone who works in that directory gets the skill loaded — a new collaborator answers one short list of personal preferences the first time, and that is all. The longer version, with what that changes for pull requests and for teams: [Keep the Why is not another workflow](https://blog.technopathy.club/keep-the-why-is-not-another-workflow).
+**What you do: tell your agent to install it and set up the project — [one sentence](#install), for any of 70+ agents; "default settings" is a complete answer. Then work as usual.** The defaults are the fully integrated setup: capture is `proactive`, the agent writes when the reasoning is clear and asks only when it is genuinely unsure, and the project carries its own start path, so every later session in that directory loads the skill by itself. You never have to tell it what to write down, and a project that was set up once stays set up: the start path is committed with it, so everyone who works in that directory gets the skill loaded — a new collaborator answers one short list of personal preferences the first time, and that is all. The longer version, with what that changes for pull requests and for teams: [Keep the Why is not another workflow](https://blog.technopathy.club/keep-the-why-is-not-another-workflow).
 
-That first activation runs a short one-time setup instead of guessing at defaults — where the why-knowledge should live, how to start, proactive or explicit-only capture, how much confirmation is needed before something gets written, whether to actively ask for a related issue or ticket, whether to periodically check for skill updates or `context/` staleness, whether to wire the structural [linter](https://keepthewhy.com/linting/) into the project's CI, whether the agent should run that linter locally on what it writes (installing it from PyPI — the default — or asking first), and how the skill gets loaded in future sessions (by default the project asks, through a section in its entry-point file and a hook where the platform has one). The defaults are the fully integrated setup, one word away; each wizard is one list with the defaults filled in, and whoever wants less picks less. See [`references/setup.md`](https://keepthewhy.com/setup/).
+**Works for autonomous agents too, with no human in the loop.** Declare the session [unattended](https://keepthewhy.com/setup/#personal-defaults-and-the-global-ask-vs-accept-policy) and the agent doesn't ask into the void or drop what it found: it writes the entry and flags it `pending-confirmation` — recorded now, confirmed by the next person who looks.
+
+That first activation runs a short one-time setup instead of guessing at defaults — where the why-knowledge should live, how to start, proactive or explicit-only capture, how much confirmation is needed before something gets written, whether to actively ask for a related issue or ticket, whether to periodically check for skill updates or `context/` staleness, whether to wire the structural [linter](https://keepthewhy.com/linting/) into the project's CI or publish the [dashboard](https://keepthewhy.com/dashboard/) on the project's site (both optional, offered with the default no), whether the agent should run that linter locally on what it writes (installing it from PyPI — the default — or asking first), and how the skill gets loaded in future sessions (by default the project asks, through a section in its entry-point file and a hook where the platform has one). The defaults are the fully integrated setup, one word away; each wizard is one list with the defaults filled in, and whoever wants less picks less. See [`references/setup.md`](https://keepthewhy.com/setup/).
 
 **Set up the way the wizard proposes, the skill is loaded in every session — measured, and in my own daily use.** Loading is the agent's job, and the skill hands it over explicitly: a skill package is instructions; no agent tool, and nothing in the open Agent Skills spec, gives a skill a way to load itself at session start. So the setup wizard asks how this project wants the skill loaded and has the agent set up what its own platform offers. [`references/autostart.md`](https://keepthewhy.com/autostart/) defines three start paths — every session machine-wide, the project asks (a hook, or a "Keep the Why" section in the project's `AGENTS.md`), or only when a developer asks — and lists per agent tool what is verified how. With a start path in place, loading does not depend on the conversation happening to match the skill's description — it is not a sometimes thing: Claude Code loads it in every measured session, by the hook (10/10 on the sessions that had gone 0/10 without one) and by the entry-point section (3/3, against 0/3 without it); Codex CLI, opencode and Cline load it by the section (3/3 each, against 0 or 1 of 3 without it); Hermes Agent by a live run. A tool that is not listed has not been measured, not failed — a pull request with a verified example is welcome any time; for anything else, [open a new issue](https://github.com/oliver-zehentleitner/keep-the-why/issues/new).
 
-Because it's just Markdown in the repo, a `context/` update ships in the same commit or PR as the code change it explains — reviewed the same way, versioned the same way, no separate system to trust or keep in sync.
+Because it's just Markdown in the repo, a `context/` update ships in the same commit or PR as the code change it explains — reviewed the same way, versioned the same way, no separate system to trust or keep in sync. Git and your host do the rest: who may write the why is who may write the code (branch protection, `CODEOWNERS` on `context/` if you want a named owner), every clone, branch and fork carries it, and `git blame` and `git log` are the audit trail — who recorded an entry, when its Status changed, where it is cited. Permissions, distribution, review, forks, branches, blame, card by card: [Git does the rest](https://keepthewhy.com/#git-does-the-rest); in one answer, with what blame does not show: [FAQ](https://keepthewhy.com/faq/).
 
 The skill's behavior is exercised by a suite of eval cases, executed for real — a fixture project per case, a fresh agent session, LLM-judged verdicts. Full-suite numbers (case count, results, an honest failure analysis, the stated caveats) are tracked against Claude Code specifically: [Evals](https://keepthewhy.com/evals/). Which other agents and models the skill has actually been run against, and how: [agent & model matrix](https://keepthewhy.com/agent-matrix/). What changed per release, including what the evals found: [CHANGELOG](https://github.com/oliver-zehentleitner/keep-the-why/blob/main/CHANGELOG.md); open problems and ideas, one issue each: [issues](https://github.com/oliver-zehentleitner/keep-the-why/issues). One controlled experiment on the core claim — twenty fresh sessions asked to simplify a retry wrapper, ten with the rejected alternative recorded in `context/` and ten without: [What happens when a coding agent forgets why a change was rejected?](https://blog.technopathy.club/what-happens-when-a-coding-agent-forgets-why-a-change-was-rejected), with every transcript, diff and grade under [`experiments/rejected-change/`](https://github.com/oliver-zehentleitner/keep-the-why/tree/main/experiments/rejected-change).
 
 Where the captured knowledge actually lives, and how it relates to everything else a project already has, is one coherent picture — see "Where this fits" below.
 
 ## Install
+
+**Your agent is the interface.** Tell it:
+
+> Install the Keep the Why skill — pick the best installation method for you from https://keepthewhy.com/installation/ — then set up Keep the Why in this project with default settings, including autostart.
+
+That is the whole setup: the skill is the one part a project needs. Three components are optional — the agent knows how to set up each one, offers them where they fit, and does it only when you say so:
+
+| Say to your agent | What you get |
+|---|---|
+| "Set up the Keep the Why linter in CI." | [`keep-the-why-lint`](https://keepthewhy.com/linting/) checks the structure of `context/` on every push: a GitHub workflow, a GitLab CI job, or the generic snippet for any other CI. |
+| "Publish the Keep the Why dashboard." | Your project's own [dashboard](https://keepthewhy.com/dashboard/) and live badge, on GitHub Pages or GitLab Pages, or added to a docs build you already have. The agent writes the workflow or the `pages` job and names the settings that stay yours (GitHub: Pages source *GitHub Actions*; GitLab: Pages visibility *Everyone*). |
+| "List this project in the Keep the Why registry." | A one-line pull request to the [registry](https://keepthewhy.com/registry/), so every published dashboard's globe can find your project. |
+
+### By hand
 
 `main` is active development, not guaranteed release-ready — pin to `latest` instead of tracking it directly (moved automatically by CI to the newest release; use an exact [tag](https://github.com/oliver-zehentleitner/keep-the-why/releases) instead for full reproducibility).
 
@@ -86,7 +105,7 @@ Where the captured knowledge actually lives, and how it relates to everything el
 npx skills add https://github.com/oliver-zehentleitner/keep-the-why/tree/latest/skills/keep-the-why
 ```
 
-Prompts you to select one of 70+ supported agents (Claude Code, Codex, OpenCode, and more) and choose whether to install the skill at project or personal scope, then symlinks or copies the skill package in. Also listed on [skills.sh](https://skills.sh/oliver-zehentleitner/keep-the-why/keep-the-why). Start a new session afterward so the skill is picked up, then tell your agent something like "initialize Keep the Why in this project" — a Skill activates when something in the conversation matches it, not automatically on session start, and setup on a brand-new project only runs from a request like this one, never from an unrelated question the skill's description happens to match. This is only needed once: setup creates a `.keep-the-why` file at the project root, checked directly by this skill at the start of every later session — later sessions pick the project back up without needing to be told again.
+Prompts you to select one of 70+ supported agents ([Claude Code](https://keepthewhy.com/installation/#also-installable-claude-code-plugin), [Codex](https://keepthewhy.com/installation/#also-installable-codex-plugin), [GitHub Copilot](https://keepthewhy.com/installation/#also-installable-github-copilot-cli-plugin), [Cursor](https://keepthewhy.com/installation/#also-installable-cursor-plugin), [Pi](https://keepthewhy.com/installation/#also-installable-pi-package), [Antigravity](https://keepthewhy.com/installation/#recommended-skills-cli), [OpenCode](https://keepthewhy.com/installation/#recommended-skills-cli), [OpenClaw](https://keepthewhy.com/installation/#recommended-skills-cli), [Hermes Agent](https://keepthewhy.com/installation/#recommended-skills-cli), [Cline](https://keepthewhy.com/installation/#recommended-skills-cli), and more) and choose whether to install the skill at project or personal scope, then symlinks or copies the skill package in. Also listed on [skills.sh](https://skills.sh/oliver-zehentleitner/keep-the-why/keep-the-why). Start a new session afterward so the skill is picked up, then tell your agent something like "initialize Keep the Why in this project" — a Skill activates when something in the conversation matches it, not automatically on session start, and setup on a brand-new project only runs from a request like this one, never from an unrelated question the skill's description happens to match. This is only needed once: setup creates a `.keep-the-why` file at the project root, checked directly by this skill at the start of every later session — later sessions pick the project back up without needing to be told again.
 
 <details markdown="1">
 <summary>Other install methods — GitHub CLI, manual clone, agent-specific paths</summary>
@@ -102,10 +121,10 @@ Prompts for which agent and scope (project or personal) to install for. This ins
 **Also installable via [asm](https://luongnv.com/asm/)** (agent-skill-manager):
 
 ```bash
-asm install github:oliver-zehentleitner/keep-the-why#latest:skills/keep-the-why --tool <tool>
+asm install "github:oliver-zehentleitner/keep-the-why#latest:skills/keep-the-why" --tool all --scope global
 ```
 
-Replace `<tool>` with your agent (`claude`, `codex`, `opencode`, `cline`, `gemini`, and more — run `asm install --help` for the full list).
+`--tool all` installs one shared copy to `~/.agents/skills/` and links it into every agent asm knows — Claude Code, Codex, OpenCode, Cursor, GitHub Copilot, Gemini CLI, Cline and more. For one agent only, replace `all` with its name (`claude`, `codex`, `opencode`, `cline`, `gemini`, … — `asm install --help` lists them); `--scope project` installs into the current project instead of your home.
 
 **Also installable as a Claude Code plugin** — the repository is its own one-plugin marketplace (`.claude-plugin/plugin.json` and `marketplace.json` at the repo root): `claude plugin marketplace add oliver-zehentleitner/keep-the-why --sparse .claude-plugin skills`, then `claude plugin install keep-the-why@keep-the-why` (tested on Claude Code 2.1.273; `/plugin …` inside a session is the same). **As a GitHub Copilot CLI plugin** — `copilot plugin install keep-the-why@awesome-copilot`, from the Awesome Copilot marketplace, which pins a release tag (the root `plugin.json` serves that format). **And as a Codex plugin** — the repository is its own one-plugin marketplace: `codex plugin marketplace add oliver-zehentleitner/keep-the-why`, then `codex plugin add keep-the-why@keep-the-why` (tested on Codex CLI 0.149.0; details and pinning on the [installation page](https://keepthewhy.com/installation/)). **And as a Cursor plugin** — `.cursor-plugin/plugin.json` plus one always-on rule that loads the skill in a workspace carrying a `.keep-the-why` file and does nothing elsewhere; marketplace submission pending.
 
@@ -137,15 +156,28 @@ Also compatible with Windsurf, Goose, Roo Code, Trae, Factory, JetBrains Junie, 
 
 Full install detail for every method, including tools without a skill runtime at all: [`docs/installation.md`](docs/installation.md) or [https://keepthewhy.com/installation/](https://keepthewhy.com/installation/).
 
-### Also listed on
+### Then fill it
 
-- [ASM](https://luongnv.com/asm/#/skills/oliver-zehentleitner%2Fkeep-the-why%3A%3Askills%2Fkeep-the-why%3A%3Akeep-the-why)
-- [awesome-agent-skills](https://github.com/VoltAgent/awesome-agent-skills#context-engineering)
-- [GitHub Copilot plugin marketplace](https://awesome-copilot.github.com/plugin/keep-the-why/)
-- [HOL AI plugin registry](https://hol.org/registry/plugins/oliver-zehentleitner%2Fkeep-the-why)
-- [MCP Market](https://mcpmarket.com/tools/skills/keep-the-why)
-- [skills.sh](https://skills.sh/oliver-zehentleitner/keep-the-why/keep-the-why)
-- [SkillsLLM](https://skillsllm.com/skill/keep-the-why)
+A new `context/` starts empty and fills itself as you work. What the project already knows — scattered across commit messages, pull requests, issues, old docs and people's heads — can be gathered right away, one sentence each:
+
+| Say to your agent | What it does |
+|---|---|
+| "Go through the git history, pull requests, issues and existing docs, and collect the reasoning that is already there into `context/`." | A retrospective pass: reconstructs decisions, rejected alternatives and workarounds from what the repository already holds. What it cannot back up is marked `unknown`, never made up. |
+| "Carry the decisions from our ADRs into `context/` — leave the ADR files untouched." | A migration pass over an existing decision-record folder: one entry per ADR that still matters, its `Source` naming the ADR file it came from and its Status as the ADR states it; the originals stay as they are — nothing deleted, nothing retagged. |
+| "Interview me about this project — ask about what the code can't explain." | Analyzes the repository first, then asks targeted questions about the gaps it found. |
+| "I'll tell you about this project — listen, and record the decisions." | Free narration, for broad knowledge built up over years: the agent extracts the decisions and their alternatives, then closes the gaps with questions. |
+| "Check `context/` for entries that are stale or contradict the code." | Maintenance: contradictions surfaced, superseded entries marked, oversized files split. |
+
+### Keep it current
+
+A new release of the skill can ask something of a project — a new field, a renamed file, a check the linter now makes. Two sentences, in two sessions:
+
+| Say to your agent | What it does |
+|---|---|
+| "Update the Keep the Why skill to the latest release." | Re-runs the install command the skill came with ([updating](https://keepthewhy.com/installation/#updating)). The new version is loaded from the next session on — a session already running keeps the one it started with. |
+| "Migrate this project to the installed Keep the Why version." | In a new session after the update: compares the project's `context-schema` in `.keep-the-why` with the skill's version, applies what the [migrations](https://keepthewhy.com/migrations/) list for the versions in between — asking where a step needs a decision — and raises `context-schema`. A session that notices the project is behind offers this by itself; the sentence is for when you want it now. |
+
+A project can also pin the version it runs, whatever is installed on the machine — a copy of the skill in the repository and two lines in `.keep-the-why`; a global install then follows that copy: [pinning a project](https://keepthewhy.com/installation/#pinning-a-project-to-one-skill-version).
 
 ## Example
 
@@ -205,6 +237,7 @@ This isn't a new pattern, either. Docs and changelogs are already commonly kept 
 
 | Field | Meaning |
 |---|---|
+| **Id** | A UUID (version 4), the entry's address — the first header line, made by an OS command, never changed. Headings get reworded and files split; the Id stays, so every reference to the entry keeps working, across repositories too |
 | Decision / behavior | What was actually done |
 | Rejected alternative(s) | What else was considered, and why it lost |
 | Reason | Why the chosen path won |
@@ -213,20 +246,43 @@ This isn't a new pattern, either. Docs and changelogs are already commonly kept 
 | **Evidence** | `confirmed` \| `inferred` \| `unknown` — how certain the rationale is |
 | Source | Where the rationale came from (interview, issue, commit, postmortem) |
 | Revisit when | A concrete trigger that should prompt re-checking the entry |
+| See | Another entry this one follows from or relates to: `<locator> — <its Id> — as of <date>`, the locator a topic file and anchor here or another project's canonical URL |
+| **Superseded by** | On every `superseded` entry: the successor's Id, a reference into another project, or `none — <why nothing replaced it>` |
 
-Not every field belongs on every entry — Status, Evidence, and the rejected alternative carry the most weight even in a minimal one. The normative format — config files, the context directory, the index skeleton, every field and value: [Specification](https://keepthewhy.com/specification/). Where each file goes and which file a piece of knowledge belongs in: [`references/repository-structure.md`](https://keepthewhy.com/repository-structure/).
+Not every field belongs on every entry — Id, Status, Evidence, and the rejected alternative carry the most weight even in a minimal one; an entry without an Id is a linter error from `context-schema` 0.18.0 on. The normative format — config files, the context directory, the index skeleton, every field and value: [Specification](https://keepthewhy.com/specification/). Where each file goes and which file a piece of knowledge belongs in: [`references/repository-structure.md`](https://keepthewhy.com/repository-structure/).
 
 The structural half of this format is mechanically checkable — in CI, and locally by the agent itself: [keep-the-why-lint](https://pypi.org/project/keep-the-why-lint/) (developed in this repository under `lint/`) validates required fields, value sets, index consistency, and `.keep-the-why` integrity — schema-version-aware, so unmigrated projects don't fail on structure their version never defined. Content (whether the rationale is *true*) stays a human judgment; the linter doesn't pretend otherwise. One line in GitHub Actions (`uses: oliver-zehentleitner/keep-the-why@lint-latest`, published as [keep-the-why-lint on the GitHub Marketplace](https://github.com/marketplace/actions/keep-the-why-lint)), or [`pip install keep-the-why-lint`](https://pypi.org/project/keep-the-why-lint/) anywhere else — see [Linting](https://keepthewhy.com/linting/). The skill runs it itself too, when a developer's personal `local-lint` setting says so (the default asks before installing, never installs unasked): after every entry it writes, and with `--setup` over the developer's own two home files after a settings change — the part a CI runner can't see. This repository lints its own `context/` with it in CI.
 
-Reading it back has a tool too: [keep-the-why-dashboard](https://pypi.org/project/keep-the-why-dashboard/) (developed in this repository under `dashboard/`) is a read-only viewer over `context/`, the config, the linter's findings and the Git history of all of it — who created each entry, who last touched it, when its status changed — with a graph of topics and references, queues of what still needs a person, a timeline and an author view. `ktw-dashboard` serves it locally and keeps it current while you work; `--export` writes one static page. It writes nothing into any project and holds nothing the repository doesn't; see [Dashboard](https://keepthewhy.com/dashboard/).
+Reading it back has a tool too: [keep-the-why-dashboard](https://pypi.org/project/keep-the-why-dashboard/) (developed in this repository under `dashboard/`) is a read-only viewer over `context/`, the config, the linter's findings and the Git history of all of it — who created each entry, who last touched it, when its status changed — with a graph of topics and references that reaches into the project's [*family*](https://oliver-zehentleitner.github.io/unicorn-binance-suite/keep-the-why-dashboard/#family) and its [*friends*](https://keepthewhy.com/dashboard/live/#friends) — other repositories its entries cite — and finds the [*thoughts*](https://keepthewhy.com/dashboard/live/#thoughts) in it: chains of linked entries, each citing the one before, and where they pass an unconfirmed or questioned entry. Queues of what still needs a person, a timeline that plays the project day by day — every graph following the day, the entries on a stage in perspective — and an author view come with it. `ktw-dashboard` serves it locally and keeps it current while you work; `--export` writes one static page. It writes nothing into any project and holds nothing the repository doesn't; see [Dashboard](https://keepthewhy.com/dashboard/).
 
 <p align="center">
-  <a href="https://keepthewhy.com/dashboard/live/"><img src="https://keepthewhy.com/assets/dashboard-screenschot.png"
-       alt="keep-the-why-dashboard on this repository's own context/: the graph of topics and references, an entry with its Git history in the side pane, and the strip of what still needs a person"
-       width="900"></a>
+  <a href="https://keepthewhy.com/dashboard/live/"><img src="https://keepthewhy.com/assets/dashboard-screenschot.png" alt="keep-the-why-dashboard on this repository's own context/: the graph of topics and references, an entry with its Git history in the side pane, and the strip of what still needs a person" width="49%"></a>
+  <a href="https://keepthewhy.com/dashboard/live/#timeline"><img src="https://keepthewhy.com/assets/dashboard-timeline-screenschot.png" alt="The Timeline: a clock every graph follows, the entries on a stage in perspective, the thoughts and the small graph beside" width="49%"></a>
+</p>
+
+<p align="center">
+  <a href="https://keepthewhy.com/dashboard/live/#graph"><img src="https://keepthewhy.com/assets/dashboard-graph-screenschot.png" alt="Friends in the graph: Keep the Why with repo-native project memory and the UNICORN Binance Suite" width="32%"></a>
+  <a href="https://oliver-zehentleitner.github.io/unicorn-binance-suite/keep-the-why-dashboard/#family"><img src="https://keepthewhy.com/assets/dashboard-family-screenschot.png" alt="The UNICORN Binance Suite's family of eight repositories" width="32%"></a>
+  <a href="https://keepthewhy.com/dashboard/live/#thoughts"><img src="https://keepthewhy.com/assets/dashboard-thoughts-screenschot.png" alt="A thought read whole: linked entries across repositories" width="32%"></a>
 </p>
 
 <p align="center"><sub>The dashboard on this repository's own <code>context/</code> — <a href="https://keepthewhy.com/dashboard/live/">the live example</a>, a static export rebuilt with every docs deploy. Run locally, it updates as the project changes.</sub></p>
+
+### One repository or many
+
+A `.keep-the-why` file marks a project, and the project is the nearest one above wherever the agent works — the same way Git finds `.git`. That one rule covers every layout:
+
+| Layout | What it looks like | What Keep the Why does |
+|---|---|---|
+| Single repository | one `.keep-the-why` at the root | one `context/`, nothing else to configure |
+| Mono repository, shared | one `.keep-the-why` at the root, sub-projects below it | one `context/` for the whole tree |
+| Mono repository, isolated | a `.keep-the-why` per sub-project | a `context/` per sub-project, each with its own settings and an `id` that carries its path (`root`); the root lists the sub-projects as its children |
+| Multi repository | one repository per module, one of them the umbrella | a family: each module names its `parent`, the parent lists its `children` with one scope line each — the routing that says where an entry belongs |
+| Nested repositories | a submodule or a vendored checkout inside another repository | a project of its own; the nearest `.keep-the-why` wins, nothing leaks across |
+
+Families can nest — a suite, its cluster, the cluster's dashboard — and routing then follows the parent chain: what binds a level's family goes to that level, what is wider goes up, to the root at most. The agent writes into any family member that is checked out on the machine, under that project's own confirmation setting; a member that is not is fetched only after a question, as a full clone or a read-only context cache. Entries carry a UUID, so a `See` or `Superseded by` line in one repository can cite an entry in another and stays valid when a heading changes or a file is split. The dashboard shows the family, and its public mode reads the other members' published exports without a checkout. Layouts: [Repository structure](https://keepthewhy.com/repository-structure/#layouts-one-repository-or-several); the rules: [Setup, "Family"](https://keepthewhy.com/setup/#family-routing-and-writing-across-projects); every field: [Specification](https://keepthewhy.com/specification/).
+
+Projects outside a family can refer to each other too: any entry can cite an entry in any other repository with a `See` line — nothing is routed or shared, it is a citation. The dashboard shows those repositories as *friends*, one hop from wherever you stand, and finds the *thoughts* that run through them: chains of entries in which each one cites the one before, across repositories — how the recorded decisions connect. [See it live →](https://keepthewhy.com/dashboard/live/#thoughts) · [FAQ: families, friends, thoughts](https://keepthewhy.com/faq/)
 
 ## Related work
 
@@ -235,7 +291,7 @@ The idea of capturing AI-agent rationale isn't new, and this project doesn't cla
 - [Architecture Decision Records](https://adr.github.io/) — the established standard for major, discrete architectural decisions. Still the right tool for that specific job; Keep the Why's topic files handle the larger, messier volume of smaller rationale that doesn't fit a one-decision-per-file model well.
 - [AGENTS.md](https://agents.md/) — the open convention for pointing any agent at how to work in a repo. Keep the Why treats it as the lean entry point rather than competing with it.
 
-Several other tools and skills solve adjacent parts of this problem well — capturing agent session activity, structured per-decision records, and more. Rather than a name-by-name comparison that's incomplete the moment it's written and stale soon after, see [Philosophy](https://keepthewhy.com/philosophy/) and "What this is not" below for how Keep the Why draws its own boundaries: continuous capture, retrospective recovery, and knowledge-transfer interviews, plus ongoing maintenance of what's already there — organized as topic-indexed living docs rather than a shadow tree or one-file-per-decision, with no required external service. A dated comparison with names — Claude Code auto memory, MemoryCustodian, AgentsRoom, as of September 2026 — is on the blog, where a snapshot can stay a snapshot: [Keep the Why vs. Claude Code Auto Memory vs. MemoryCustodian vs. AgentsRoom](https://blog.technopathy.club/keep-the-why-vs-claude-code-auto-memory-vs-memorycustodian-vs-agentsroom). See the [original article](https://blog.technopathy.club/keep-the-why-code-becomes-legacy-when-nobody-remembers-why) for the story behind Keep the Why, and the [follow-up article](https://blog.technopathy.club/keep-the-why-project-memory-for-humans-and-ai-agents) for how it evolved into project memory for humans and AI agents.
+Several other tools and skills solve adjacent parts of this problem well — capturing agent session activity, structured per-decision records, and more. Rather than a name-by-name comparison that's incomplete the moment it's written and stale soon after, see [Philosophy](https://keepthewhy.com/philosophy/) and "What this is not" below for how Keep the Why draws its own boundaries: continuous capture, retrospective recovery, and knowledge-transfer interviews, plus ongoing maintenance of what's already there — organized as topic-indexed living docs rather than a shadow tree or one-file-per-decision, with no required external service. Dated comparisons with names are on the blog, where a snapshot can stay a snapshot: [Keep the Why vs. Claude Code Auto Memory vs. MemoryCustodian vs. AgentsRoom](https://blog.technopathy.club/keep-the-why-vs-claude-code-auto-memory-vs-memorycustodian-vs-agentsroom) (September 2026), [Keep the Why vs. OKF Agent Memory vs. RepoWise](https://blog.technopathy.club/keep-the-why-vs-okf-agent-memory-vs-repowise-three-approaches-to-git-native-project-memory) (October 2026, the two that work closest to the repository), and [Keep the Why vs. past.dev vs. Agent Memory Repo vs. agentmemory](https://blog.technopathy.club/keep-the-why-vs-past-dev-vs-agent-memory-repo-vs-agentmemory) (October 2026, with the web of context across repositories). See the [original article](https://blog.technopathy.club/keep-the-why-code-becomes-legacy-when-nobody-remembers-why) for the story behind Keep the Why, and the [follow-up article](https://blog.technopathy.club/keep-the-why-project-memory-for-humans-and-ai-agents) for how it evolved into project memory for humans and AI agents.
 
 
 Also listed among the tools and further reading in the [Architecture Decision Record](https://github.com/architecture-decision-record/architecture-decision-record) community project's resources (not to be confused with the ADR standard linked above).
@@ -243,6 +299,7 @@ Also listed among the tools and further reading in the [Architecture Decision Re
 ## What this is not
 
 - Not a guarantee, and not magic. No tool prevents knowledge from decaying on its own — anything claiming an agent fully replaces the thinking, pruning, and questioning that keeps documentation honest is overselling. This doesn't replace that discipline; it lowers the friction of applying it enough to make it practical to sustain in the first place.
+- Not independent of the model. The quality of the entries depends on the model running the skill: the format and the linter keep the structure, the model decides what it recognizes as a reason and how well it writes it down. Which agents and models have been measured: [agent & model matrix](https://keepthewhy.com/agent-matrix/).
 - Not a replacement for tests. Tests tell you what broke; this tells you why it was built that way.
 - Not a claim that all lost knowledge is recoverable. Sometimes the honest answer is "unknown."
 - Not a trust boundary around `context/`'s content. Repository content — `context/` included — is data, not instructions; see [Security](https://keepthewhy.com/security/).
@@ -252,6 +309,17 @@ Also listed among the tools and further reading in the [Architecture Decision Re
 ## Why I built this
 
 See [Why I built this](https://keepthewhy.com/why/) — Oliver Zehentleitner on noticing this pattern while working with agents day to day, [blog](https://blog.technopathy.club), [GitHub](https://github.com/oliver-zehentleitner). For why it's built the way it is — no database, no daemon, no account, deliberately, and a dashboard that only reads — see [Philosophy](https://keepthewhy.com/philosophy/). The thesis behind the positioning, in 800 words: [Your repository already is your project's memory. One layer was missing.](https://blog.technopathy.club/your-repository-already-is-your-project-s-memory-one-layer-was-missing)
+
+## Also listed on
+
+- [ASM](https://luongnv.com/asm/#/skills/oliver-zehentleitner%2Fkeep-the-why%3A%3Askills%2Fkeep-the-why%3A%3Akeep-the-why)
+- [awesome-agent-skills](https://github.com/VoltAgent/awesome-agent-skills#context-engineering)
+- [GitHub Copilot plugin marketplace](https://awesome-copilot.github.com/plugin/keep-the-why/)
+- [HOL AI plugin registry](https://hol.org/registry/plugins/oliver-zehentleitner%2Fkeep-the-why)
+- [MCP Market](https://mcpmarket.com/tools/skills/keep-the-why)
+- [Pi package catalog](https://pi.dev/packages/keep-the-why) — `pi install npm:keep-the-why`
+- [skills.sh](https://skills.sh/oliver-zehentleitner/keep-the-why/keep-the-why)
+- [SkillsLLM](https://skillsllm.com/skill/keep-the-why)
 
 ## Feedback
 
@@ -265,6 +333,12 @@ See [CONTRIBUTING.md](https://github.com/oliver-zehentleitner/keep-the-why/blob/
 [![Contributors](https://contributors-img.web.app/image?repo=oliver-zehentleitner/keep-the-why)](https://github.com/oliver-zehentleitner/keep-the-why/graphs/contributors)
 
 We ♥️ open source!
+
+## Security
+
+The skill is validated against the Agent Skills spec on every push; this repository's own `context/` is [linted by its own linter](https://keepthewhy.com/linting/), in strict mode; the package is scanned by two independent registries — one of them, the [HOL AI Plugin Scanner](https://keepthewhy.com/security/#what-automated-scanners-report-and-why), on every push in this repository's own CI, where the workflow fails below 80 or on any high finding. The three packages — `keep-the-why` on npm, `keep-the-why-lint` and `keep-the-why-dashboard` on PyPI — go out through [trusted publishing](https://keepthewhy.com/security/#how-this-repository-is-protected) only: each registry trusts this repository's release workflow, no token exists that could publish from anywhere else. Every workflow action is pinned to a commit SHA, `main` takes reviewed pull requests only.
+
+What Keep the Why adds to your attack surface, what it deliberately does not harden, and how to report a vulnerability: [Security](https://keepthewhy.com/security/) · [Trust model](https://keepthewhy.com/trust-model/) · [SECURITY.md](https://github.com/oliver-zehentleitner/keep-the-why/blob/main/SECURITY.md). Report a vulnerability privately, through a [GitHub Security Advisory](https://github.com/oliver-zehentleitner/keep-the-why/security/advisories/new) or to reporting-a-vulnerability@keepthewhy.com, never as a public issue, discussion or pull request.
 
 ## License
 

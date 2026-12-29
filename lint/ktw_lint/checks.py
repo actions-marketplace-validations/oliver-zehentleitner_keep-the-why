@@ -13,6 +13,7 @@ big-bang backfill the methodology explicitly rejects).
     0.10.0  dedicated .keep-the-why (id field), sorted index, guard files
     0.13.0  Status value `pending-confirmation`; personal-defaults field
             pending-confirmation-check; index.md letter skeleton
+    0.18.0  entry Id (mandatory, unique), See and Superseded by
 """
 
 from __future__ import annotations
@@ -23,12 +24,19 @@ import unicodedata
 
 from . import SUPPORTED_SCHEMA
 from .config import (
+    parse_config_text,
     ParsedConfig,
     context_dir_from_value,
     parse_home_block,
     parse_semver,
 )
-from .entries import parse_index_headings, parse_index_text, parse_topic_text
+from .entries import (
+    anchor,
+    legacy_anchor,
+    parse_index_headings,
+    parse_index_text,
+    parse_topic_text,
+)
 from .findings import ERROR, WARNING, Finding
 
 GATE_STATUS_EVIDENCE = (0, 3, 0)
@@ -38,6 +46,7 @@ GATE_MULTI_TYPE = (0, 9, 0)
 GATE_DEDICATED_CONFIG = (0, 10, 0)
 GATE_PENDING_CONFIRMATION = (0, 13, 0)
 GATE_INDEX_SKELETON = (0, 13, 0)
+GATE_ENTRY_ID = (0, 18, 0)  # Id, See, Superseded by
 
 INDEX_HEADINGS = tuple("0123456789") + tuple("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
 
@@ -63,7 +72,15 @@ CONFIG_REQUIRED = (
     "capture-confirmation",
     "source-reference",
 )
-CONFIG_KNOWN = CONFIG_REQUIRED + ("id", "pinned-version", "pinned-path")
+CONFIG_KNOWN = CONFIG_REQUIRED + (
+    "id",
+    "canonical",
+    "root",
+    "parent",
+    "dashboard-state",
+    "pinned-version",
+    "pinned-path",
+)
 INIT_VALUES = ("complete",)
 CAPTURE_CONFIRMATION_VALUES = ("automatic", "confirm-always", "confirm-when-unsure")
 
@@ -87,7 +104,8 @@ _INTERVAL_RE = re.compile(r"^(every\s+\d+\s+days?|no)$")
 HOME_DIR_DISPLAY = "~/.keep-the-why"
 PERSONAL_KNOWN = DEFAULTS_KNOWN + ("session", "migration-prompt", "source")
 PERSONAL_REPEATABLE = ("migration-prompt",)  # one line per declined version
-GLOBAL_KNOWN = ("personal-defaults-policy", "session")
+GLOBAL_KNOWN = ("personal-defaults-policy", "session", "cache-refresh", "cache-offline")
+CACHE_OFFLINE_VALUES = ("ask", "read-stale", "stop")
 SESSION_VALUES = ("attended", "unattended")
 DEFAULTS_POLICY_VALUES = ("always-ask", "auto-accept")
 _DASH = r"\s+[—–-]\s+"
@@ -114,11 +132,44 @@ _SOURCE_RE = re.compile(
 # fine, an id that reaches outside its directory is not.
 _ID_RE = re.compile(r"^[A-Za-z0-9._-]+$")
 _CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
+# `canonical`: the normalized repository URL — https, a host, a path, no
+# whitespace; a trailing slash or a `.git` suffix is the un-normalized form,
+# and a query or fragment points into the repository, not at it.
+_CANONICAL_RE = re.compile(r"^https://[^\s/]+/[^\s?#]+$")
+
+
+def _is_canonical(value: str) -> bool:
+    """The one shape rule for a repository URL — the `canonical` field, a
+    family location, and the locator of a cross-project `See` or
+    `Superseded by`, which is that project's `canonical` and nothing more."""
+    return bool(
+        _CANONICAL_RE.match(value)
+        and not value.endswith("/")
+        and not value.endswith(".git")
+        and not _CONTROL_RE.search(value)
+    )
+
 
 NON_TOPIC_FILES = ("README.md", "AGENTS.md", "CLAUDE.md", "index.md")
 
 # Values may carry an em/en dash or hyphen separated remainder ("undefined — reason").
 _DASH_SPLIT_RE = re.compile(r"\s+[—–-]\s+")
+
+# An entry's Id: a UUID, lowercase hex in the 8-4-4-4-12 shape. The
+# specification asks for version 4; the linter checks the shape, not the
+# version nibble — an id is an address, and any UUID addresses.
+_UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+# The same shape in any case — never accepted, only recognised, so the finding
+# can say "lowercase it" instead of "make a new one": macOS's `uuidgen` prints
+# capitals, and an Id written that way is the right UUID in the wrong spelling.
+_UUID_ANYCASE_RE = re.compile(_UUID_RE.pattern, re.IGNORECASE)
+_LOWERCASE_HINT = (
+    " — the UUID in it is written in capitals; lowercase it, it stays the same Id"
+)
+_AS_OF_RE = re.compile(rf"^as of {_DATE}$")
+# A local See locator: `<file>.md` or `<file>.md#<anchor>`, a bare topic
+# file name — no directory part, since context/ is flat.
+_LOCAL_LOCATOR_RE = re.compile(r"^([^/\\#\s]+\.md)(?:#([^\s#]+))?$")
 
 # Verification in the wild separates value and explanation with a dash,
 # colon, or plain sentence punctuation — accept any, the value word is
@@ -177,6 +228,8 @@ class Linter:
             None  # the project id, once it passed E010 — names the personal file
         )
         self.setup_checked = False  # --setup ran (the summary line says so)
+        self._ids = {}  # entry Id -> (topic relpath, Entry), project-wide (E116)
+        self._toplevel = None  # the git toplevel above root, found once, or root
         self._undecodable = (
             set()
         )  # E302 reported once per file, however often it is read
@@ -206,6 +259,40 @@ class Linter:
             # location inside the tree, and neither gets a traceback.
             return False
         return resolved == self.root or resolved.startswith(self.root + os.sep)
+
+    def _git_toplevel(self) -> str:
+        """The nearest directory at or above the project root that carries a
+        `.git` — the boundary a family path location may not leave. Found by
+        existence checks only, nothing is read; without one, the project root
+        itself is the boundary."""
+        if self._toplevel is None:
+            here = self.root
+            self._toplevel = self.root
+            while True:
+                if os.path.exists(os.path.join(here, ".git")):
+                    self._toplevel = here
+                    break
+                parent = os.path.dirname(here)
+                if parent == here:
+                    break
+                here = parent
+        return self._toplevel
+
+    def _within_toplevel(self, relpath) -> str | None:
+        """Absolute, resolved path of `relpath` (relative to the project root)
+        when it stays inside the git toplevel; None otherwise. The same rule as
+        `_confined`, one level up: a family member may be a sibling directory
+        in the same repository, never something outside it."""
+        if _CONTROL_RE.search(relpath) or os.path.isabs(relpath):
+            return None
+        try:
+            resolved = os.path.realpath(os.path.join(self.root, relpath))
+        except (ValueError, OSError):
+            return None
+        top = self._git_toplevel()
+        if resolved == top or resolved.startswith(top + os.sep):
+            return resolved
+        return None
 
     def _read(self, relpath):
         """Text of a file inside the tree. Invalid UTF-8 is a finding (E302),
@@ -390,6 +477,75 @@ class Linter:
                     "characters",
                 )
 
+        canonical = block.first("canonical")
+        if canonical is not None:
+            value = canonical[1]
+            if not value:
+                self.add(ERROR, "E003", path, canonical[0], "canonical is empty")
+            elif not _is_canonical(value):
+                self.add(
+                    ERROR,
+                    "E003",
+                    path,
+                    canonical[0],
+                    f"canonical {value!r} is not a normalized repository URL — "
+                    "https://<host>/<path>, no trailing slash, no '.git' suffix, "
+                    "no query or fragment, no whitespace",
+                )
+
+        root = block.first("root")
+        if root is not None:
+            value = root[1].strip().strip("`").strip()
+            if not value:
+                self.add(ERROR, "E003", path, root[0], "root is empty")
+            elif (
+                _CONTROL_RE.search(value)
+                or os.path.isabs(value)
+                or "\\" in value
+                or ".." in value.replace("\\", "/").split("/")
+            ):
+                self.add(
+                    ERROR,
+                    "E009",
+                    path,
+                    root[0],
+                    f"root {value!r} would leave the repository — it is the path of "
+                    "this .keep-the-why relative to the git toplevel: relative, "
+                    "no '..', no control characters",
+                )
+            elif os.path.isdir(os.path.join(self.root, ".git")):
+                self.add(
+                    ERROR,
+                    "E003",
+                    path,
+                    root[0],
+                    f"root {value!r} is set, but this directory is itself a git "
+                    "toplevel — root is only for a .keep-the-why below the toplevel "
+                    "of its repository (an isolated-context mono repo)",
+                )
+
+        parent = block.first("parent")
+        if parent is not None:
+            self._check_parent(path, parent)
+
+        dashboard_state = block.first("dashboard-state")
+        if dashboard_state is not None:
+            value = dashboard_state[1].strip()
+            if (
+                not value.startswith("https://")
+                or not value.endswith(".json")
+                or _CONTROL_RE.search(value)
+                or any(c.isspace() for c in value)
+            ):
+                self.add(
+                    ERROR,
+                    "E003",
+                    path,
+                    dashboard_state[0],
+                    f"dashboard-state {value!r} is not the https URL of a published "
+                    "state.json (https://<site>/<path>/state.json)",
+                )
+
         pinned_version = block.first("pinned-version")
         pinned_path = block.first("pinned-path")
         if (pinned_version is None) != (pinned_path is None):
@@ -454,6 +610,182 @@ class Linter:
                 )
 
         self._check_personal_defaults(parsed)
+        self._check_children(parsed)
+
+    # -- family: parent and children -------------------------------------
+
+    @staticmethod
+    def _is_url(value: str) -> bool:
+        return value.startswith("https://")
+
+    def _location_ok(self, value: str) -> bool:
+        """Shape of a family location: a normalized repository URL, or a
+        relative path (the git-toplevel boundary is checked separately)."""
+        if self._is_url(value):
+            return _is_canonical(value)
+        # a relative path: no scheme, no `user@host:` — a colon is a URL that
+        # is not the normalized https form, never a path
+        return (
+            bool(value)
+            and not _CONTROL_RE.search(value)
+            and not os.path.isabs(value)
+            and ":" not in value
+        )
+
+    def _family_config_at(self, abs_dir: str, display: str):
+        """The parsed `.keep-the-why` of another family member inside the git
+        toplevel, or None when there is none. Read as data, like our own."""
+        cfg = os.path.join(abs_dir, ".keep-the-why")
+        if not os.path.isfile(cfg):
+            return None
+        return parse_config_text(self._read_at(cfg, display), display, legacy=False)
+
+    def _check_parent(self, path, parent):
+        line, value = parent
+        value = value.strip().strip("`").strip()
+        if not value:
+            self.add(ERROR, "E003", path, line, "parent is empty")
+            return
+        if not self._location_ok(value):
+            self.add(
+                ERROR,
+                "E003",
+                path,
+                line,
+                f"parent {value!r} is neither a normalized repository URL "
+                "(https://<host>/<path>, no trailing slash, no '.git') nor a relative path",
+            )
+            return
+        if self._is_url(value):
+            return  # another repository: not resolved here
+        resolved = self._within_toplevel(value)
+        if resolved is None:
+            self.add(
+                ERROR,
+                "E009",
+                path,
+                line,
+                f"parent {value!r} would leave the repository — a path location stays "
+                "inside the git toplevel",
+            )
+            return
+        display = os.path.normpath(os.path.join(value, ".keep-the-why"))
+        parsed = self._family_config_at(resolved, display)
+        if parsed is None:
+            self.add(
+                ERROR,
+                "E016",
+                path,
+                line,
+                f"parent {value!r} carries no .keep-the-why",
+            )
+            return
+        listed = False
+        if parsed.children is not None:
+            for occurrences in parsed.children.fields.values():
+                for _l, raw in occurrences:
+                    head, _rest = _split_value(raw)
+                    head = head.strip().strip("`").strip()
+                    if self._is_url(head):
+                        continue
+                    try:
+                        target = os.path.realpath(os.path.join(resolved, head))
+                    except (ValueError, OSError):
+                        continue
+                    if target == self.root:
+                        listed = True
+        if not listed:
+            self.add(
+                ERROR,
+                "E015",
+                path,
+                line,
+                f"parent {value!r} does not list this project in its children block — "
+                "a family link points both ways",
+            )
+
+    def _check_children(self, parsed: ParsedConfig):
+        block = parsed.children
+        if block is None:
+            return
+        path = parsed.path
+        self._check_block_delimiters(block, "children")
+        for name, occurrences in block.fields.items():
+            if len(occurrences) > 1:
+                self.add(
+                    ERROR,
+                    "E004",
+                    path,
+                    occurrences[1][0],
+                    f"child '{name}' listed more than once",
+                )
+            line, raw = occurrences[0]
+            location, scope = _split_value(raw)
+            location = location.strip().strip("`").strip()
+            if not location or not scope.strip():
+                self.add(
+                    ERROR,
+                    "E014",
+                    path,
+                    line,
+                    f"child '{name}' is not '<location> — <scope>': the scope one-liner "
+                    "says what belongs in that project and is required — it is the routing",
+                )
+                continue
+            if not self._location_ok(location):
+                self.add(
+                    ERROR,
+                    "E014",
+                    path,
+                    line,
+                    f"child '{name}' location {location!r} is neither a normalized "
+                    "repository URL nor a relative path",
+                )
+                continue
+            if self._is_url(location):
+                continue  # another repository: not resolved here
+            resolved = self._within_toplevel(location)
+            if resolved is None:
+                self.add(
+                    ERROR,
+                    "E009",
+                    path,
+                    line,
+                    f"child '{name}' location {location!r} would leave the repository — "
+                    "a path location stays inside the git toplevel",
+                )
+                continue
+            display = os.path.normpath(os.path.join(location, ".keep-the-why"))
+            child = self._family_config_at(resolved, display)
+            if child is None:
+                self.add(
+                    ERROR,
+                    "E016",
+                    path,
+                    line,
+                    f"child '{name}' location {location!r} carries no .keep-the-why",
+                )
+                continue
+            back = child.config.first("parent") if child.config else None
+            points_back = False
+            if back is not None:
+                head = back[1].strip().strip("`").strip()
+                if not self._is_url(head):
+                    try:
+                        points_back = (
+                            os.path.realpath(os.path.join(resolved, head)) == self.root
+                        )
+                    except (ValueError, OSError):
+                        points_back = False
+            if not points_back:
+                self.add(
+                    ERROR,
+                    "E015",
+                    path,
+                    line,
+                    f"child '{name}' ({location}) does not name this project as its parent — "
+                    "a family link points both ways",
+                )
 
     def _check_block_delimiters(self, block, name: str):
         """E011/E012: the block's own markers, before any field is judged."""
@@ -647,6 +979,17 @@ class Linter:
             self._check_enum(
                 block, display, "personal-defaults-policy", DEFAULTS_POLICY_VALUES
             )
+            self._check_enum(block, display, "cache-offline", CACHE_OFFLINE_VALUES)
+            fld = block.first("cache-refresh")
+            if fld and not _INTERVAL_RE.match(fld[1].strip()):
+                self.add(
+                    WARNING,
+                    "W002",
+                    display,
+                    fld[0],
+                    f"cache-refresh '{fld[1]}' doesn't match the documented shape "
+                    "('every N days' or 'no')",
+                )
         else:
             self._check_enum(block, display, "capture-mode", CAPTURE_MODE_VALUES)
             self._check_enum(
@@ -694,6 +1037,29 @@ class Linter:
         self._check_hidden_text(display, text)
 
     # -- entries ---------------------------------------------------------
+
+    def collect_ids(self, relpath: str):
+        """First pass over a topic file: the project-wide Id map that See and
+        Superseded by resolve against, with duplicates reported once (E116)."""
+        if self.schema < GATE_ENTRY_ID:
+            return
+        for entry in parse_topic_text(self._read(relpath)):
+            for fld in entry.get("Id"):
+                value = fld.value.strip()
+                if not _UUID_RE.match(value):
+                    continue  # E115, reported by the entry pass
+                if value in self._ids:
+                    other_path, other = self._ids[value]
+                    self.add(
+                        ERROR,
+                        "E116",
+                        relpath,
+                        fld.line,
+                        f"Id {value} is already used by '{other.title}' "
+                        f"({other_path}:{other.line}) — an entry's Id is unique in the project",
+                    )
+                else:
+                    self._ids[value] = (relpath, entry)
 
     def check_topic_file(self, relpath: str):
         text = self._read(relpath)
@@ -756,6 +1122,213 @@ class Linter:
                 self.add(
                     WARNING, "W105", path, fld.line, "empty 'Revisit when' condition"
                 )
+
+        if self.schema >= GATE_ENTRY_ID:
+            self._check_entry_id(path, entry)
+            self._check_see(path, entry)
+            self._check_superseded_by(path, entry)
+
+    # -- Id, See, Superseded by (since 0.18.0) ---------------------------
+
+    def _check_entry_id(self, path, entry):
+        fields = entry.get("Id")
+        if not fields:
+            self.add(
+                ERROR,
+                "E114",
+                path,
+                entry.line,
+                f"'{entry.title}': entry has no **Id:** field — every entry carries a "
+                "UUID since 0.18.0 (references/migrations.md)",
+            )
+            return
+        if len(fields) > 1:
+            self.add(
+                ERROR,
+                "E112",
+                path,
+                fields[1].line,
+                f"'{entry.title}': more than one **Id:** line",
+            )
+        value = fields[0].value.strip()
+        if _UUID_RE.match(value):
+            return
+        if _UUID_ANYCASE_RE.match(value):
+            self.add(
+                ERROR,
+                "E115",
+                path,
+                fields[0].line,
+                f"Id {value!r} is written in capitals — an Id is lowercase. "
+                f"Lowercase it in place ({value.lower()}): the same UUID, not a new "
+                "Id (macOS's `uuidgen` prints capitals)",
+            )
+            return
+        self.add(
+            ERROR,
+            "E115",
+            path,
+            fields[0].line,
+            f"Id {value!r} is not a UUID (lowercase, 8-4-4-4-12 hex; "
+            "`uuidgen` — lowercased, macOS prints capitals — or "
+            "/proc/sys/kernel/random/uuid makes one)",
+        )
+
+    def _resolve_local_reference(self, path, line, field, uuid, locator=None):
+        """E118 when `uuid` names no entry in this project; with a local
+        `locator` (file[#anchor]), E119 when the entry the Id names is not
+        where the locator says — the locator went stale, the Id did not."""
+        found = self._ids.get(uuid)
+        if found is None:
+            self.add(
+                ERROR,
+                "E118",
+                path,
+                line,
+                f"{field} names Id {uuid}, which no entry in this project carries",
+            )
+            return
+        if locator is None:
+            return
+        found_path, found_entry = found
+        want_file = os.path.basename(found_path)
+        got_file, got_anchor = locator
+        if got_file != want_file or (
+            got_anchor is not None
+            and got_anchor != anchor(found_entry.title)
+            and got_anchor != legacy_anchor(found_entry.title)
+        ):
+            self.add(
+                ERROR,
+                "E119",
+                path,
+                line,
+                f"{field} locator '{got_file}"
+                f"{'#' + got_anchor if got_anchor else ''}' does not match the entry "
+                f"Id {uuid} names: '{found_entry.title}' in {want_file} "
+                f"(#{anchor(found_entry.title)}) — repair the locator, keep the Id",
+            )
+
+    @staticmethod
+    def _lowercase_hint(uuid):
+        """The E117 suffix for a reference whose UUID is only spelled wrong."""
+        if _UUID_ANYCASE_RE.match(uuid) and not _UUID_RE.match(uuid):
+            return _LOWERCASE_HINT
+        return ""
+
+    @staticmethod
+    def _split_reference(value):
+        """`locator — uuid — as of YYYY-MM-DD` -> (locator, uuid, date) or None."""
+        parts = [p.strip() for p in _DASH_SPLIT_RE.split(value.strip(), maxsplit=2)]
+        if len(parts) != 3 or not all(parts):
+            return None
+        return parts[0], parts[1], parts[2]
+
+    def _check_see(self, path, entry):
+        for fld in entry.get("See"):
+            parts = self._split_reference(fld.value)
+            bad = (
+                parts is None
+                or not _UUID_RE.match(parts[1])
+                or not _AS_OF_RE.match(parts[2])
+            )
+            match = None
+            if not bad:
+                locator = parts[0]
+                if locator.startswith("https://"):
+                    # another project: its canonical and nothing more — shape
+                    # only, never resolved here
+                    if _is_canonical(locator):
+                        continue
+                    bad = True
+                else:
+                    match = _LOCAL_LOCATOR_RE.match(locator)
+                    if match is None or ".." in locator:
+                        bad = True
+            if bad:
+                self.add(
+                    ERROR,
+                    "E117",
+                    path,
+                    fld.line,
+                    f"See {fld.value!r} is not '<file>.md[#<anchor>] — <uuid> — as of "
+                    "YYYY-MM-DD' (an entry here) or '<canonical> — <uuid> — as of "
+                    "YYYY-MM-DD' (an entry in another project)"
+                    + self._lowercase_hint(parts[1] if parts else ""),
+                )
+                continue
+            self._resolve_local_reference(
+                path, fld.line, "See", parts[1], (match.group(1), match.group(2))
+            )
+
+    def _check_superseded_by(self, path, entry):
+        fields = entry.get("Superseded by")
+        status = [f.value.strip() for f in entry.get("Status")]
+        superseded = status == ["superseded"]
+        if superseded and not fields:
+            self.add(
+                ERROR,
+                "E120",
+                path,
+                entry.line,
+                f"'{entry.title}': Status is superseded but there is no **Superseded by:** "
+                "line — name the successor's Id, a '<canonical> — <uuid> — as of "
+                "YYYY-MM-DD' reference, or 'none — <why nothing replaced it>'",
+            )
+            return
+        if fields and not superseded:
+            self.add(
+                ERROR,
+                "E121",
+                path,
+                fields[0].line,
+                f"'{entry.title}': **Superseded by:** is only for an entry whose Status is "
+                f"superseded (this one is {status[0] if status else 'unset'})",
+            )
+            return
+        if not fields:
+            return
+        if len(fields) > 1:
+            self.add(
+                ERROR,
+                "E112",
+                path,
+                fields[1].line,
+                f"'{entry.title}': more than one **Superseded by:** line",
+            )
+        value = fields[0].value.strip()
+        line = fields[0].line
+        if _UUID_RE.match(value):
+            self._resolve_local_reference(path, line, "Superseded by", value)
+            return
+        head, rest = _split_value(value)
+        if head == "none":
+            if not rest:
+                self.add(
+                    ERROR,
+                    "E117",
+                    path,
+                    line,
+                    "Superseded by 'none' must say why nothing replaced the entry: "
+                    "'none — <reason>'",
+                )
+            return
+        parts = self._split_reference(value)
+        if (
+            parts is None
+            or not _is_canonical(parts[0])
+            or not _UUID_RE.match(parts[1])
+            or not _AS_OF_RE.match(parts[2])
+        ):
+            self.add(
+                ERROR,
+                "E117",
+                path,
+                line,
+                f"Superseded by {value!r} is not an Id, a '<canonical> — <uuid> — "
+                "as of YYYY-MM-DD' reference, or 'none — <reason>'"
+                + self._lowercase_hint(parts[1] if parts else value),
+            )
 
     def _check_single_valued(
         self, path, entry, name, allowed, missing_code, invalid_code
@@ -1068,6 +1641,8 @@ class Linter:
             all_md.append(name)
         topic_files = [name for name in all_md if name not in NON_TOPIC_FILES]
 
+        for name in topic_files:
+            self.collect_ids(os.path.join(self.context_dir, name))
         for name in topic_files:
             self.check_topic_file(os.path.join(self.context_dir, name))
         self.check_index(topic_files)

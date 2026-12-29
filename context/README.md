@@ -28,6 +28,7 @@ Each entry separates:
 - **Type** — what kind of thing it is: decision, workaround, incident, or constraint (or undefined, with a reason, if none fit)
 - **Status** — whether a decision is active, superseded, open, needs review, or still waits for a first confirmation
 - **Evidence** — whether its rationale is confirmed, inferred, or unknown
+- **Id** — the entry's permanent address; **See** and **Superseded by** point at other entries by it
 
 Old reasoning is retained when it remains useful for understanding how the project evolved.
 
@@ -49,4 +50,4 @@ or write it, and the skill installs neither on its own:
   what still needs a person. Read-only;
   `pip install keep-the-why-dashboard`, then `ktw-dashboard` in the project.
 
-Start with the [context index](index.md).
+Start with the [context index](index.md), or browse it all in the [dashboard](https://keepthewhy.com/dashboard/live/).

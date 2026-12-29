@@ -30,6 +30,7 @@ GOOD_ENTRY = """\
 
 ## Snapshot-before-buffer ordering
 
+**Id:** 2f1c5b7e-8a3d-4c6e-9b0f-1d2e3f4a5b6c
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
@@ -639,6 +640,105 @@ class ConfigFileIntegrity(_ProjectFixture):
         findings, _ = self.run_lint()
         self.assertNotIn("E010", self.codes(findings))
 
+    # -- canonical: the stored repository locator ---------------------------
+
+    def config_with(self, line):
+        return GOOD_CONFIG.replace(
+            "- id: acme---widget-service", f"- id: acme---widget-service\n{line}"
+        )
+
+    def test_canonical_normalized_forms_pass(self):
+        for value in (
+            "https://github.com/acme/widget-service",
+            "https://gitlab.example.com/group/sub/widget-service",
+            "https://codeberg.org/acme/widget-service",
+        ):
+            with self.subTest(canonical=value):
+                self.base_project(config=self.config_with(f"- canonical: {value}"))
+                findings, _ = self.run_lint()
+                self.assertEqual([], self.codes(findings))
+
+    def test_canonical_unnormalized_or_foreign_forms_are_rejected(self):
+        for value in (
+            "https://github.com/acme/widget-service/",
+            "https://github.com/acme/widget-service.git",
+            "git@github.com:acme/widget-service.git",
+            "http://github.com/acme/widget-service",
+            "https://github.com",
+            "https://github.com/acme/widget service",
+            "../elsewhere",
+            "/srv/git/widget-service",
+            "https://github.com/acme/widget\x01service",
+            "https://github.com/acme/widget-service#readme",
+            "https://github.com/acme/widget-service?tab=readme",
+        ):
+            with self.subTest(canonical=value):
+                self.base_project(config=self.config_with(f"- canonical: {value}"))
+                findings, _ = self.run_lint()
+                self.assertIn(
+                    "E003",
+                    self.codes(findings),
+                    msg=[f.format_text() for f in findings],
+                )
+
+    def test_canonical_empty_is_an_invalid_value(self):
+        self.base_project(config=self.config_with("- canonical:"))
+        findings, _ = self.run_lint()
+        self.assertIn("E003", self.codes(findings))
+
+    # -- dashboard-state: the published export ---------------------------------
+
+    def test_dashboard_state_is_an_https_json_url(self):
+        self.base_project(
+            config=self.config_with(
+                "- dashboard-state: https://keepthewhy.com/dashboard/live/state.json"
+            )
+        )
+        findings, _ = self.run_lint()
+        self.assertEqual([], self.codes(findings))
+        for bad in (
+            "http://x.org/state.json",
+            "https://x.org/dashboard/",
+            "dashboard/live/state.json",
+            "https://x.org/a b/state.json",
+        ):
+            with self.subTest(value=bad):
+                self.base_project(config=self.config_with(f"- dashboard-state: {bad}"))
+                findings, _ = self.run_lint()
+                self.assertIn("E003", self.codes(findings), msg=bad)
+
+    # -- root: a sub-project's path below its git toplevel --------------------
+
+    def test_root_relative_path_passes_below_a_toplevel(self):
+        for value in ("sub-project2", "packages/widget", "`packages/widget`"):
+            with self.subTest(root=value):
+                self.base_project(config=self.config_with(f"- root: {value}"))
+                findings, _ = self.run_lint()
+                self.assertEqual([], self.codes(findings))
+
+    def test_root_that_would_leave_the_repository_is_rejected(self):
+        for value in ("../other", "packages/../../x", "/srv/x", "C:\\x", "a\x00b"):
+            with self.subTest(root=value):
+                self.base_project(config=self.config_with(f"- root: {value}"))
+                findings, _ = self.run_lint()
+                self.assertIn(
+                    "E009",
+                    self.codes(findings),
+                    msg=[f.format_text() for f in findings],
+                )
+
+    def test_root_on_a_git_toplevel_is_an_invalid_value(self):
+        os.makedirs(os.path.join(self.root, ".git"))
+        self.base_project(config=self.config_with("- root: sub-project2"))
+        findings, _ = self.run_lint()
+        self.assertIn("E003", self.codes(findings))
+        self.assertNotIn("E009", self.codes(findings))
+
+    def test_root_empty_is_an_invalid_value(self):
+        self.base_project(config=self.config_with("- root:"))
+        findings, _ = self.run_lint()
+        self.assertIn("E003", self.codes(findings))
+
     # -- E011/E012: block delimiters ------------------------------------------
 
     def test_unterminated_config_block(self):
@@ -727,6 +827,462 @@ class ConfigFileIntegrity(_ProjectFixture):
         self.assertEqual(self.cli([self.root]), 1)
 
 
+ID_A = "2f1c5b7e-8a3d-4c6e-9b0f-1d2e3f4a5b6c"  # the one in GOOD_ENTRY
+ID_B = "550e8400-e29b-41d4-a716-446655440000"
+ID_C = "9b2d4f60-7c1e-4a8b-b3d5-6e7f8a9b0c1d"
+CONFIG_0_18 = GOOD_CONFIG.replace("context-schema: 0.10.1", "context-schema: 0.18.0")
+
+
+def entry(title, uid, status="active", extra=""):
+    return (
+        f"## {title}\n\n**Id:** {uid}\n**Type:** decision\n**Status:** {status}\n"
+        f"**Evidence:** confirmed\n{extra}\nBody.\n\n"
+    )
+
+
+class EntryIdentity(_ProjectFixture):
+    """Since 0.18.0 every entry carries a UUID, See lines cite by locator, Id
+    and date, and a superseded entry names its successor. Below the gate the
+    three fields are ignored, so a project on an older schema is untouched."""
+
+    def project_0_18(self, sync_extra="", more_files=None):
+        self.base_project(
+            config=CONFIG_0_18,
+            topic="# Sync\n\n"
+            + entry("Snapshot-before-buffer ordering", ID_A, extra=sync_extra),
+        )
+        for name, text in (more_files or {}).items():
+            self.write(f"context/{name}", text)
+            letter = name[0].upper()
+            self.write(
+                "context/index.md",
+                skeleton_index(
+                    {
+                        "S": ["- [sync.md](sync.md) — sync design"],
+                        letter: [f"- [{name}]({name}) — {name}"],
+                    }
+                ),
+            )
+
+    def test_gate_off_below_0_18(self):
+        self.base_project(
+            topic="# Sync\n\n## No id here\n\n**Status:** active\n**Evidence:** confirmed\n"
+        )
+        findings, _ = self.run_lint()
+        for code in ("E114", "E115", "E116", "E117", "E118", "E119", "E120", "E121"):
+            self.assertNotIn(code, self.codes(findings))
+
+    def test_missing_id_is_e114(self):
+        self.base_project(
+            config=CONFIG_0_18,
+            topic="# Sync\n\n## No id here\n\n**Type:** decision\n**Status:** active\n**Evidence:** confirmed\n",
+        )
+        findings, _ = self.run_lint()
+        self.assertIn("E114", self.codes(findings))
+
+    def test_malformed_id_is_e115(self):
+        for bad in (
+            "2F1C5B7E-8A3D-4C6E-9B0F-1D2E3F4A5B6C",
+            "a1b2c3d4",
+            "not-a-uuid",
+            "2f1c5b7e8a3d4c6e9b0f1d2e3f4a5b6c",
+        ):
+            with self.subTest(id=bad):
+                self.base_project(
+                    config=CONFIG_0_18, topic="# Sync\n\n" + entry("X", bad)
+                )
+                findings, _ = self.run_lint()
+                self.assertIn("E115", self.codes(findings))
+
+    def test_capitals_id_is_e115_and_says_lowercase_not_regenerate(self):
+        # macOS's `uuidgen` prints capitals: the UUID is right, the spelling is
+        # not, and the finding has to say so — "uuidgen makes one" would send
+        # the agent round the same loop
+        upper = ID_A.upper()
+        self.base_project(config=CONFIG_0_18, topic="# Sync\n\n" + entry("X", upper))
+        findings, _ = self.run_lint()
+        msgs = [f.message for f in findings if f.code == "E115"]
+        self.assertEqual(len(msgs), 1)
+        self.assertIn("capitals", msgs[0])
+        self.assertIn(ID_A, msgs[0])  # the lowercase form, ready to paste
+        self.assertIn("not a new", msgs[0])
+
+    def test_malformed_id_message_does_not_claim_capitals(self):
+        self.base_project(
+            config=CONFIG_0_18, topic="# Sync\n\n" + entry("X", "a1b2c3d4")
+        )
+        findings, _ = self.run_lint()
+        msgs = [f.message for f in findings if f.code == "E115"]
+        self.assertEqual(len(msgs), 1)
+        self.assertNotIn("written in capitals", msgs[0])
+
+    def test_capitals_uuid_in_see_and_superseded_by_is_e117_with_the_hint(self):
+        for extra, status in (
+            (f"**See:** auth.md — {ID_B.upper()} — as of 2026-09-27\n", "active"),
+            (f"**Superseded by:** {ID_B.upper()}\n", "superseded"),
+            (
+                f"**Superseded by:** https://github.com/acme/suite — {ID_B.upper()}"
+                " — as of 2026-09-27\n",
+                "superseded",
+            ),
+        ):
+            with self.subTest(extra=extra):
+                self.base_project(
+                    config=CONFIG_0_18,
+                    topic="# Sync\n\n" + entry("X", ID_A, status=status, extra=extra),
+                )
+                findings, _ = self.run_lint()
+                msgs = [f.message for f in findings if f.code == "E117"]
+                self.assertEqual(len(msgs), 1, findings)
+                self.assertIn("lowercase it", msgs[0])
+
+    def test_malformed_see_has_no_lowercase_hint(self):
+        self.project_0_18(sync_extra="**See:** auth.md — nope — as of 2026-09-27\n")
+        findings, _ = self.run_lint()
+        msgs = [f.message for f in findings if f.code == "E117"]
+        self.assertEqual(len(msgs), 1)
+        self.assertNotIn("lowercase it", msgs[0])
+
+    def test_duplicate_id_across_files_is_e116(self):
+        self.project_0_18(
+            more_files={"auth.md": "# Auth\n\n" + entry("Token cache", ID_A)}
+        )
+        findings, _ = self.run_lint()
+        self.assertIn("E116", self.codes(findings))
+
+    def test_good_local_see_resolves(self):
+        see = f"**See:** auth.md#token-cache — {ID_B} — as of 2026-09-27\n"
+        self.project_0_18(
+            sync_extra=see,
+            more_files={"auth.md": "# Auth\n\n" + entry("Token cache", ID_B)},
+        )
+        findings, _ = self.run_lint()
+        self.assertEqual(
+            [], self.codes(findings), msg=[f.format_text() for f in findings]
+        )
+
+    def test_anchor_follows_the_host_rule(self):
+        # backticks and punctuation dropped, lowercase, spaces to hyphens
+        title = "`id` is validated as a file-name alphabet, not a shape"
+        see = f"**See:** auth.md#id-is-validated-as-a-file-name-alphabet-not-a-shape — {ID_B} — as of 2026-09-27\n"
+        self.project_0_18(
+            sync_extra=see, more_files={"auth.md": "# Auth\n\n" + entry(title, ID_B)}
+        )
+        findings, _ = self.run_lint()
+        self.assertEqual(
+            [], self.codes(findings), msg=[f.format_text() for f in findings]
+        )
+
+    def test_anchor_follows_the_rendered_heading(self):
+        # inline HTML is markup, not text: the host's anchor leaves it out
+        title = "Pasted <b>markup</b> stays text"
+        for locator in ("pasted-markup-stays-text", "pasted-bmarkupb-stays-text"):
+            # the host's anchor, and the one the linter derived before 0.20.3.1
+            with self.subTest(locator=locator):
+                see = f"**See:** auth.md#{locator} — {ID_B} — as of 2026-11-01\n"
+                self.project_0_18(
+                    sync_extra=see,
+                    more_files={"auth.md": "# Auth\n\n" + entry(title, ID_B)},
+                )
+                findings, _ = self.run_lint()
+                self.assertEqual([], self.codes(findings))
+        see = f"**See:** auth.md#pasted-stays-text — {ID_B} — as of 2026-11-01\n"
+        self.project_0_18(
+            sync_extra=see, more_files={"auth.md": "# Auth\n\n" + entry(title, ID_B)}
+        )
+        findings, _ = self.run_lint()
+        self.assertEqual(["E119"], self.codes(findings))
+        self.assertIn("#pasted-markup-stays-text", findings[0].message)
+
+    def test_remote_see_is_shape_only(self):
+        see = f"**See:** https://github.com/acme/other — {ID_C} — as of 2026-09-27\n"
+        self.project_0_18(sync_extra=see)
+        findings, _ = self.run_lint()
+        self.assertEqual([], self.codes(findings))
+
+    def test_remote_see_locator_is_the_canonical_and_nothing_more(self):
+        for locator in (
+            "https://github.com/acme/other/blob/main/context/sync.md#token-cache",
+            "https://github.com/acme/other#token-cache",
+            "https://github.com/acme/other/",
+            "https://github.com/acme/other.git",
+            "https://github.com/acme/other?tab=readme",
+            "https://github.com",
+        ):
+            with self.subTest(locator=locator):
+                see = f"**See:** {locator} — {ID_C} — as of 2026-09-27\n"
+                self.project_0_18(sync_extra=see)
+                findings, _ = self.run_lint()
+                self.assertIn("E117", self.codes(findings), msg=locator)
+
+    def test_remote_superseded_by_locator_is_the_canonical_and_nothing_more(self):
+        for locator in (
+            "https://github.com/acme/other#new",
+            "https://github.com/acme/other.git",
+        ):
+            with self.subTest(locator=locator):
+                value = f"{locator} — {ID_C} — as of 2026-09-27"
+                topic = "# Sync\n\n" + entry(
+                    "Old",
+                    ID_A,
+                    status="superseded",
+                    extra=f"**Superseded by:** {value}\n",
+                )
+                self.base_project(config=CONFIG_0_18, topic=topic)
+                findings, _ = self.run_lint()
+                self.assertIn("E117", self.codes(findings), msg=locator)
+
+    def test_malformed_see_is_e117(self):
+        for bad in (
+            f"auth.md — {ID_B}",  # no date
+            f"auth.md — {ID_B} — 2026-09-27",  # no 'as of'
+            f"auth.md — nope — as of 2026-09-27",
+            f"../x.md — {ID_B} — as of 2026-09-27",
+            f"dir/auth.md — {ID_B} — as of 2026-09-27",
+            f"http://github.com/acme/other — {ID_B} — as of 2026-09-27",
+        ):
+            with self.subTest(see=bad):
+                self.project_0_18(sync_extra=f"**See:** {bad}\n")
+                findings, _ = self.run_lint()
+                self.assertIn("E117", self.codes(findings), msg=bad)
+
+    def test_unknown_local_id_is_e118(self):
+        self.project_0_18(sync_extra=f"**See:** auth.md — {ID_B} — as of 2026-09-27\n")
+        findings, _ = self.run_lint()
+        self.assertIn("E118", self.codes(findings))
+
+    def test_stale_locator_is_e119(self):
+        for locator in ("sync.md#token-cache", "auth.md#old-heading"):
+            with self.subTest(locator=locator):
+                see = f"**See:** {locator} — {ID_B} — as of 2026-09-27\n"
+                self.project_0_18(
+                    sync_extra=see,
+                    more_files={"auth.md": "# Auth\n\n" + entry("Token cache", ID_B)},
+                )
+                findings, _ = self.run_lint()
+                self.assertIn("E119", self.codes(findings))
+
+    def test_superseded_without_successor_is_e120(self):
+        self.base_project(
+            config=CONFIG_0_18,
+            topic="# Sync\n\n" + entry("Old", ID_A, status="superseded"),
+        )
+        findings, _ = self.run_lint()
+        self.assertIn("E120", self.codes(findings))
+
+    def test_superseded_by_on_active_entry_is_e121(self):
+        self.project_0_18(sync_extra=f"**Superseded by:** {ID_B}\n")
+        findings, _ = self.run_lint()
+        self.assertIn("E121", self.codes(findings))
+
+    def test_superseded_by_forms(self):
+        good = (
+            ID_B,
+            f"https://github.com/acme/other — {ID_C} — as of 2026-09-27",
+            "none — the upstream fix removed the reason for the workaround",
+        )
+        for value in good:
+            with self.subTest(value=value):
+                topic = (
+                    "# Sync\n\n"
+                    + entry(
+                        "Old",
+                        ID_A,
+                        status="superseded",
+                        extra=f"**Superseded by:** {value}\n",
+                    )
+                    + entry("New", ID_B)
+                )
+                self.base_project(config=CONFIG_0_18, topic=topic)
+                findings, _ = self.run_lint()
+                self.assertEqual(
+                    [], self.codes(findings), msg=[f.format_text() for f in findings]
+                )
+        for value in (
+            "none",
+            "some heading text",
+            f"auth.md — {ID_B} — as of 2026-09-27",
+        ):
+            with self.subTest(value=value):
+                topic = (
+                    "# Sync\n\n"
+                    + entry(
+                        "Old",
+                        ID_A,
+                        status="superseded",
+                        extra=f"**Superseded by:** {value}\n",
+                    )
+                    + entry("New", ID_B)
+                )
+                self.base_project(config=CONFIG_0_18, topic=topic)
+                findings, _ = self.run_lint()
+                self.assertIn("E117", self.codes(findings), msg=value)
+
+    def test_superseded_by_unknown_id_is_e118(self):
+        topic = "# Sync\n\n" + entry(
+            "Old", ID_A, status="superseded", extra=f"**Superseded by:** {ID_C}\n"
+        )
+        self.base_project(config=CONFIG_0_18, topic=topic)
+        findings, _ = self.run_lint()
+        self.assertIn("E118", self.codes(findings))
+
+    def test_chain_of_superseded_entries_is_fine(self):
+        topic = (
+            "# Sync\n\n"
+            + entry(
+                "First", ID_A, status="superseded", extra=f"**Superseded by:** {ID_B}\n"
+            )
+            + entry(
+                "Second",
+                ID_B,
+                status="superseded",
+                extra=f"**Superseded by:** {ID_C}\n",
+            )
+            + entry("Third", ID_C)
+        )
+        self.base_project(config=CONFIG_0_18, topic=topic)
+        findings, _ = self.run_lint()
+        self.assertEqual(
+            [], self.codes(findings), msg=[f.format_text() for f in findings]
+        )
+
+
+CHILD_CONFIG = GOOD_CONFIG.replace(
+    "- id: acme---widget-service",
+    "- id: acme---platform---packages-widget\n- root: packages/widget\n- parent: ../..",
+)
+PARENT_WITH_CHILDREN = (
+    GOOD_CONFIG
+    + "\n<!-- keep-the-why:children -->\n"
+    + "- widget: packages/widget — the widget package: rendering, its own API\n"
+    + "- other: https://github.com/acme/other — the other repo\n"
+    + "<!-- /keep-the-why:children -->\n"
+)
+
+
+class Family(_ProjectFixture):
+    """`parent` and the `children` block: locations are a repository URL
+    (shape only) or a relative path inside the git toplevel, a local link
+    must point both ways, and the scope one-liner is required."""
+
+    def mono_repo(self, parent_config=PARENT_WITH_CHILDREN, child_config=CHILD_CONFIG):
+        os.makedirs(os.path.join(self.root, ".git"), exist_ok=True)
+        self.base_project(config=parent_config)
+        self.write("packages/widget/.keep-the-why", child_config)
+        self.write("packages/widget/context/sync.md", GOOD_ENTRY)
+        self.write(
+            "packages/widget/context/index.md",
+            skeleton_index({"S": ["- [sync.md](sync.md) — sync design"]}),
+        )
+        for name in ("README.md", "AGENTS.md", "CLAUDE.md"):
+            self.write(f"packages/widget/context/{name}", "x\n")
+
+    def lint_child(self):
+        child = os.path.join(self.root, "packages", "widget")
+        linter = Linter(child)
+        return linter.run(_load_config(child, linter)), linter
+
+    def test_mono_repo_links_pass_from_both_ends(self):
+        self.mono_repo()
+        findings, _ = self.run_lint()
+        self.assertEqual(
+            [], self.codes(findings), msg=[f.format_text() for f in findings]
+        )
+        findings, _ = self.lint_child()
+        self.assertEqual(
+            [], self.codes(findings), msg=[f.format_text() for f in findings]
+        )
+
+    def test_child_location_shape_is_e014(self):
+        for bad in (
+            "git@github.com:acme/other",
+            "https://github.com/acme/other/",
+            "/srv/other",
+        ):
+            with self.subTest(location=bad):
+                cfg = PARENT_WITH_CHILDREN.replace(
+                    "https://github.com/acme/other —", f"{bad} —"
+                )
+                self.mono_repo(parent_config=cfg)
+                findings, _ = self.run_lint()
+                self.assertIn("E014", self.codes(findings), msg=bad)
+
+    def test_missing_scope_is_e014(self):
+        bad = PARENT_WITH_CHILDREN.replace(
+            "- widget: packages/widget — the widget package: rendering, its own API",
+            "- widget: packages/widget",
+        )
+        self.mono_repo(parent_config=bad)
+        findings, _ = self.run_lint()
+        self.assertIn("E014", self.codes(findings))
+
+    def test_child_without_config_is_e016(self):
+        self.mono_repo()
+        os.remove(os.path.join(self.root, "packages", "widget", ".keep-the-why"))
+        findings, _ = self.run_lint()
+        self.assertIn("E016", self.codes(findings))
+
+    def test_child_not_pointing_back_is_e015(self):
+        self.mono_repo(child_config=CHILD_CONFIG.replace("- parent: ../..\n", ""))
+        findings, _ = self.run_lint()
+        self.assertIn("E015", self.codes(findings))
+
+    def test_parent_not_listing_child_is_e015(self):
+        self.mono_repo(parent_config=GOOD_CONFIG)
+        findings, _ = self.lint_child()
+        self.assertIn("E015", self.codes(findings))
+
+    def test_parent_path_leaving_the_toplevel_is_e009(self):
+        # no .git anywhere: the project root is the boundary, so `..` leaves it
+        self.base_project(
+            config=GOOD_CONFIG.replace(
+                "- id: acme---widget-service", "- id: x\n- parent: .."
+            )
+        )
+        findings, _ = self.run_lint()
+        self.assertIn("E009", self.codes(findings))
+
+    def test_parent_url_is_shape_checked_only(self):
+        self.base_project(
+            config=GOOD_CONFIG.replace(
+                "- id: acme---widget-service",
+                "- id: x\n- parent: https://github.com/acme/suite",
+            )
+        )
+        findings, _ = self.run_lint()
+        self.assertEqual([], self.codes(findings))
+        for bad in (
+            "https://github.com/acme/suite/",
+            "https://github.com/acme/suite.git",
+            "git@github.com:acme/suite.git",
+            "/srv/suite",
+        ):
+            with self.subTest(parent=bad):
+                self.base_project(
+                    config=GOOD_CONFIG.replace(
+                        "- id: acme---widget-service", f"- id: x\n- parent: {bad}"
+                    )
+                )
+                findings, _ = self.run_lint()
+                self.assertTrue({"E003", "E009"} & set(self.codes(findings)), msg=bad)
+
+    def test_duplicate_child_is_e004_and_unclosed_block_is_e011(self):
+        dup = PARENT_WITH_CHILDREN.replace(
+            "<!-- /keep-the-why:children -->",
+            "- widget: packages/widget — again\n<!-- /keep-the-why:children -->",
+        )
+        self.mono_repo(parent_config=dup)
+        findings, _ = self.run_lint()
+        self.assertIn("E004", self.codes(findings))
+        self.mono_repo(
+            parent_config=PARENT_WITH_CHILDREN.replace(
+                "<!-- /keep-the-why:children -->\n", ""
+            )
+        )
+        findings, _ = self.run_lint()
+        self.assertIn("E011", self.codes(findings))
+
+
 class UntrustedInputRobustness(_ProjectFixture):
     """Whatever the config file or a knowledge file contains, the linter
     reports and exits — it never reads outside the tree, never raises, and
@@ -777,7 +1333,7 @@ class UntrustedInputRobustness(_ProjectFixture):
         e302 = [f for f in findings if f.code == "E302"]
         self.assertEqual(len(e302), 1)
         self.assertEqual(e302[0].path, "context/sync.md")
-        self.assertEqual(e302[0].line, 17)
+        self.assertEqual(e302[0].line, 18)  # GOOD_ENTRY grew an Id line
         # the decodable part was still linted normally
         self.assertNotIn("E101", self.codes(findings))
 
@@ -947,6 +1503,23 @@ class LintSetup(_ProjectFixture):
         findings, _ = self.run_setup()
         self.assertEqual(self.codes(findings), ["E011", "E012"])
 
+    def test_global_cache_keys(self):
+        self.write_home("acme---widget-service.md", GOOD_PERSONAL)
+        self.write_home(
+            "config",
+            "<!-- keep-the-why:global -->\n- cache-refresh: every 1 day\n"
+            "- cache-offline: read-stale\n<!-- /keep-the-why:global -->\n",
+        )
+        findings, _ = self.run_setup()
+        self.assertEqual([], self.codes(self.home_findings(findings)))
+        self.write_home(
+            "config",
+            "<!-- keep-the-why:global -->\n- cache-refresh: daily\n"
+            "- cache-offline: guess\n<!-- /keep-the-why:global -->\n",
+        )
+        findings, _ = self.run_setup()
+        self.assertEqual(["E003", "W002"], self.codes(self.home_findings(findings)))
+
     def test_global_values(self):
         self.write_home("acme---widget-service.md", GOOD_PERSONAL)
         self.write_home(
@@ -989,3 +1562,28 @@ class LintSetup(_ProjectFixture):
             )
             findings, _ = self.run_lint()
             self.assertEqual(self.codes(findings), expected, msg=value)
+
+
+class AnchorVectors(unittest.TestCase):
+    """The shared vectors (tests/anchors.json): read from a rendered file on
+    GitHub where marked, and checked by ktw-core.js's hostAnchor too."""
+
+    def test_anchor_and_legacy_anchor(self):
+        import json
+
+        from ktw_lint.entries import anchor, legacy_anchor
+
+        with open(
+            os.path.join(os.path.dirname(__file__), "anchors.json"), encoding="utf-8"
+        ) as fh:
+            vectors = json.load(fh)["vectors"]
+        for v in vectors:
+            with self.subTest(title=v["title"]):
+                self.assertEqual(anchor(v["title"]), v["anchor"])
+                self.assertEqual(
+                    legacy_anchor(v["title"]), v.get("legacy", v["anchor"])
+                )
+
+
+if __name__ == "__main__":
+    unittest.main()

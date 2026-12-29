@@ -37,11 +37,16 @@ def _run(args, cwd, timeout=20):
     return proc.stdout
 
 
-def _date(ts: str) -> str:
+def _date(ts: str, fmt: str = "%Y-%m-%d") -> str:
     try:
-        return datetime.fromtimestamp(int(ts), tz=timezone.utc).strftime("%Y-%m-%d")
+        return datetime.fromtimestamp(int(ts), tz=timezone.utc).strftime(fmt)
     except (ValueError, OverflowError, OSError):
         return ""
+
+
+# the moment beside the day: the author time to the second, UTC — the timeline's clock goes by it
+def _time(ts: str) -> str:
+    return _date(ts, "%Y-%m-%dT%H:%M:%SZ")
 
 
 @dataclass
@@ -51,10 +56,29 @@ class Repo:
     branch: str
     remote: str  # host/path, credentials and scheme stripped; "" when none
     head_full: str = ""
+    upstream: str = ""  # the `upstream` remote in the same form; "" when none
     shallow: bool = False  # a shallow clone: first-seen dates are the clone's edge
 
     def rel(self, path: str) -> str:
         return os.path.relpath(path, self.root)
+
+
+def normalize_remote(url: str) -> str:
+    """A remote URL as `host/path`: credentials, scheme, the SSH `git@host:`
+    form, a `.git` suffix and a trailing slash stripped — the form in which
+    two URLs for one repository compare equal, and in which `canonical`
+    is stored once its `https://` is dropped."""
+    url = url.strip()
+    url = _CRED_RE.sub("//", url)
+    url = re.sub(r"^[a-z+]+://", "", url)
+    url = re.sub(r"^git@([^:]+):", r"\1/", url)
+    url = re.sub(r"\.git$", "", url.rstrip("/"))
+    return url.rstrip("/")
+
+
+def toplevel(path: str) -> str:
+    """The Git top level `path` lies in, "" outside a repository."""
+    return (_run(["rev-parse", "--show-toplevel"], path) or "").strip()
 
 
 def open_repo(project_root: str) -> Repo | None:
@@ -65,11 +89,10 @@ def open_repo(project_root: str) -> Repo | None:
     head = (_run(["rev-parse", "--short", "HEAD"], top) or "").strip()
     head_full = (_run(["rev-parse", "HEAD"], top) or "").strip()
     branch = (_run(["rev-parse", "--abbrev-ref", "HEAD"], top) or "").strip()
-    remote = (_run(["remote", "get-url", "origin"], top) or "").strip()
-    remote = _CRED_RE.sub("//", remote)
-    remote = re.sub(r"^[a-z+]+://", "", remote)
-    remote = re.sub(r"^git@([^:]+):", r"\1/", remote)
-    remote = re.sub(r"\.git$", "", remote)
+    remote = normalize_remote(_run(["remote", "get-url", "origin"], top) or "")
+    # a fork checkout, the way the skill reads one: `origin` is the fork,
+    # `upstream` the repository it was forked from
+    upstream = normalize_remote(_run(["remote", "get-url", "upstream"], top) or "")
     shallow = (
         _run(["rev-parse", "--is-shallow-repository"], top) or ""
     ).strip() == "true"
@@ -79,6 +102,7 @@ def open_repo(project_root: str) -> Repo | None:
         branch=branch,
         remote=remote,
         head_full=head_full,
+        upstream=upstream,
         shallow=shallow,
     )
 
@@ -96,6 +120,11 @@ def fingerprint(project_root: str, context_dir: str, repo: Repo | None) -> str:
                 )
             except OSError:
                 parts.append("-")
+        # the mailmap decides author names; an edit to it changes the state
+        try:
+            parts.append(str(os.stat(os.path.join(repo.root, ".mailmap")).st_mtime_ns))
+        except OSError:
+            parts.append("-")
     for name in (".keep-the-why", "AGENTS.md"):
         try:
             parts.append(str(os.stat(os.path.join(project_root, name)).st_mtime_ns))
@@ -159,14 +188,14 @@ def first_commit_with(repo: Repo, path: str, needle: str):
     """The commit that introduced `needle` into `path` (pickaxe, oldest
     first): the closest thing Git has to 'when was this entry created'."""
     out = _run(
-        ["log", "--reverse", "--format=%h|%an|%at", "-S", needle, "--", path],
+        ["log", "--reverse", "--format=%h|%aN|%at", "-S", needle, "--", path],
         repo.root,
     )
     if not out:
         return None
     first = out.strip().splitlines()[0]
     sha, author, ts = (first.split("|", 2) + ["", ""])[:3]
-    return {"author": author, "date": _date(ts), "commit": sha}
+    return {"author": author, "date": _date(ts), "time": _time(ts), "commit": sha}
 
 
 _STATUS_ADD_RE = re.compile(r"^\+\*\*Status:\*\*\s*(\S+)")
@@ -176,7 +205,7 @@ def status_history(repo: Repo, path: str, line: int):
     """Every value the Status line at `line` has had, oldest first, with who
     set it and when — `git log -L` follows the line through history."""
     out = _run(
-        ["log", "--format=@@commit %h|%an|%at", "-L", f"{line},{line}:{path}"],
+        ["log", "--format=@@commit %h|%aN|%at", "-L", f"{line},{line}:{path}"],
         repo.root,
     )
     if not out:
@@ -186,7 +215,12 @@ def status_history(repo: Repo, path: str, line: int):
     for raw in out.splitlines():
         if raw.startswith("@@commit "):
             sha, author, ts = (raw[9:].split("|", 2) + ["", ""])[:3]
-            commit = {"author": author, "date": _date(ts), "commit": sha}
+            commit = {
+                "author": author,
+                "date": _date(ts),
+                "time": _time(ts),
+                "commit": sha,
+            }
             continue
         m = _STATUS_ADD_RE.match(raw)
         if m and commit is not None:
@@ -209,3 +243,7 @@ def blob_hash(repo: Repo, path: str) -> str:
 
 def line_date(bl: BlameLine) -> str:
     return _date(bl.time) if bl.time else ""
+
+
+def line_time(bl: BlameLine) -> str:
+    return _time(bl.time) if bl.time else ""

@@ -36,15 +36,27 @@ markdown_extensions:
   - attr_list
   - md_in_html
   - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
 
 hooks:
   - tools/mkdocs/context_pages.py
+  - tools/mkdocs/measurement_pages.py
 
 copyright: '<a href="/imprint/">Imprint</a> · <a href="/license/">License</a>'
 
+# The eval series (evals/<version>.md), their run summaries and the matrix
+# rounds (agent-matrix/round-N.md) stay out of the navigation: the menu
+# keeps "Full suite" and "Agent & model matrix", and
+# tools/mkdocs/measurement_pages.py links the pages from there - a row of
+# all of them under each title - and marks the entry they belong to.
+exclude_docs: |
+  assets/third-party/*/README.md
 not_in_nav: |
   imprint.md
   license.md
+  evals/**
+  agent-matrix/**
 
 extra_css:
   - assets/extra.css
@@ -70,17 +82,22 @@ nav:
   - Specification: specification.md
   - Linting: linting.md
   - Dashboard: dashboard.md
-  - Security: security.md
+  - Registry: registry/index.md
   - Badge: badge.md
+  - Security: security.md
   - FAQ: faq.md
-  - Why I built this: why.md
   - Evals:
       - Full suite: evals.md
       - Agent & model matrix: agent-matrix.md
+  - "Why this project is built this way":
+      - "Read this project's context/": context/index.md
+      - "See it in the dashboard ↗": https://keepthewhy.com/dashboard/live/
   - Reference:
+      - What you can ask for: help.md
       - Setup: setup.md
       - Autostart examples: autostart.md
-      - CI linting setup: ci-linting.md
+      - CI, dashboard and registry setup: ci-linting.md
+      - Dashboard views for another host: dashboard-views.md
       - Migrations: migrations.md
       - Methodology: methodology.md
       - Continuous capture: continuous-capture.md
@@ -93,6 +110,3 @@ nav:
       - Abandoned change: examples/abandoned-change.md
       - Legacy project: examples/legacy-project.md
       - Developer handover: examples/developer-handover.md
-  - "Why this project is built this way":
-      - "Read this project's context/": context/index.md
-      - "See it in the dashboard ↗": https://keepthewhy.com/dashboard/live/
